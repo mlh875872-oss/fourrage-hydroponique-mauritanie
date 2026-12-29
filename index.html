@@ -1,0 +1,2328 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b1712">
+<title>Visite 3D — Pièce de culture de fourrage vert (Mauritanie)</title>
+<style>
+  :root{
+    --bg:#14110d; --panel:rgba(24,20,15,.90); --panel2:rgba(32,27,20,.94);
+    --ink:#f4ece0; --muted:#c9bda9; --gold:#d9a441; --green:#7fb069; --blue:#5aa9d6;
+    --red:#d1583f; --line:rgba(255,255,255,.16);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+  canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:#14110d;color:#e8dcc6;font-size:16px;z-index:60;text-align:center;padding:24px;line-height:1.5}
+
+  #topbar{position:fixed;top:0;left:0;right:0;z-index:20;padding:8px 10px;display:flex;gap:8px;align-items:flex-start;
+    background:linear-gradient(180deg,rgba(12,10,8,.86),rgba(12,10,8,0));pointer-events:none}
+  #topbar .ttl{pointer-events:auto;flex:1;min-width:0}
+  #topbar h1{margin:0;font-size:14px;line-height:1.25;font-weight:600;letter-spacing:.2px}
+  #topbar p{margin:2px 0 0;font-size:11px;color:var(--muted);line-height:1.3}
+  .iconbtn{pointer-events:auto;min-width:42px;height:42px;border-radius:12px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);font-size:17px;display:flex;align-items:center;justify-content:center;
+    padding:0 12px;cursor:pointer;font-weight:600}
+  .iconbtn:active{background:#3a3126}
+
+  #actions{position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));z-index:22;
+    display:flex;gap:7px;padding:0 8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  #actions::-webkit-scrollbar{display:none}
+  .act{flex:0 0 auto;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:7px;
+    cursor:pointer;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  .act .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);opacity:.9}
+  .act:active{transform:translateY(1px)}
+  .act.on{background:#3a2f1d;border-color:var(--gold);color:#ffe9bd}
+
+  #sliders{position:fixed;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:21;width:min(228px,52vw);
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:9px 11px 11px;
+    box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  #sliders .row{margin:2px 0 8px}
+  #sliders .row:last-child{margin-bottom:0}
+  #sliders label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+  #sliders label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#4a4033}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:var(--gold);border:2px solid #241c12;margin-top:-10px}
+  input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#4a4033}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--gold);border:2px solid #241c12}
+
+  #joystick{position:fixed;left:12px;bottom:calc(66px + env(safe-area-inset-bottom));width:112px;height:112px;z-index:23;
+    border-radius:50%;background:rgba(24,20,15,.5);border:1px solid var(--line);display:none;touch-action:none}
+  #joystick .knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;
+    background:rgba(217,164,65,.85);border:2px solid #2a2116}
+  body.touch #joystick{display:block}
+
+  #sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel2);
+    border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:12px 14px calc(16px + env(safe-area-inset-bottom));
+    max-height:56vh;overflow-y:auto;transform:translateY(110%);transition:transform .28s ease;
+    box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+  #sheet.open{transform:translateY(0)}
+  #sheet h2{margin:0 0 2px;font-size:16px;line-height:1.25;padding-right:36px}
+  #sheet .ar{font-size:17px;color:var(--gold);margin:0 0 8px;direction:rtl;text-align:right}
+  #sheet .grid{display:grid;grid-template-columns:1fr;gap:7px;font-size:13.5px;line-height:1.45}
+  #sheet .grid div span{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;display:block}
+  #sheet .close{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;
+    border:1px solid var(--line);background:#2a2419;color:var(--ink);font-size:16px}
+  #sheet .panne{border-left:3px solid var(--red);padding-left:9px}
+
+  #buildbar{position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));z-index:24;display:none;
+    background:var(--panel2);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  #buildbar.open{display:block}
+  #buildbar .step{font-size:11.5px;color:var(--gold);letter-spacing:.6px;text-transform:uppercase;font-weight:700}
+  #buildbar h3{margin:3px 0 4px;font-size:15px;line-height:1.3}
+  #buildbar p{margin:0;font-size:13px;line-height:1.45;color:#e3d8c6}
+  #buildbar .meas{margin-top:6px;font-size:12.5px;color:var(--gold);font-weight:600}
+  #buildbar .why{margin-top:5px;font-size:12.5px;color:var(--muted);font-style:italic}
+  #buildbar .nav{display:flex;gap:8px;margin-top:10px}
+  #buildbar .nav button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#2c2519;
+    color:var(--ink);font-size:13.5px;font-weight:600}
+  #buildbar .nav button.pri{background:var(--gold);color:#241c12;border-color:var(--gold)}
+
+  #intro{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 25%,#2a2318,#100d09 70%);
+    display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+  #intro.hide{display:none}
+  #intro .card{max-width:520px;width:100%}
+  #intro h1{font-size:20px;line-height:1.25;margin:0 0 4px}
+  #intro .sub{color:var(--gold);font-size:12.5px;letter-spacing:.6px;text-transform:uppercase;margin:0 0 14px}
+  #intro p{font-size:14px;line-height:1.55;color:#e0d5c2;margin:0 0 10px}
+  #intro ul{margin:0 0 16px;padding-left:18px;font-size:13.5px;line-height:1.6;color:#d8ccb8}
+  #intro li b{color:var(--ink)}
+  #intro button{width:100%;min-height:52px;border-radius:14px;border:0;background:var(--gold);color:#221a10;
+    font-size:16px;font-weight:700;cursor:pointer}
+  #intro .foot{margin-top:10px;font-size:11.5px;color:#9d917d;text-align:center}
+
+  #toast{position:fixed;left:50%;top:64px;transform:translate(-50%,-16px);z-index:40;max-width:min(440px,92vw);
+    background:rgba(20,17,13,.94);border:1px solid var(--line);border-left:3px solid var(--gold);
+    border-radius:12px;padding:10px 13px;font-size:13px;line-height:1.45;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;box-shadow:0 8px 26px rgba(0,0,0,.5)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  #fps{position:fixed;right:8px;top:8px;z-index:41;font-size:11px;color:#9d917d;background:rgba(0,0,0,.5);
+    padding:3px 6px;border-radius:6px;display:none}
+
+  @media (min-width:820px){
+    #topbar h1{font-size:16px}
+    #actions{justify-content:center}
+    #sliders{width:250px}
+    #sheet{left:auto;right:14px;bottom:78px;width:380px;border-radius:16px;max-height:70vh}
+    #sheet.open{transform:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="loading">Chargement de la visite 3D…</div>
+
+<header id="topbar">
+  <div class="ttl">
+    <h1>Pièce de fourrage vert — Mauritanie</h1>
+    <p>8,00 × 5,00 × 2,80 m · banco · eau par gravité</p>
+  </div>
+  <button class="iconbtn" id="btnHelp" aria-label="Aide">?</button>
+</header>
+
+<div id="fps"></div>
+<div id="toast"></div>
+
+<nav id="actions">
+  <button class="act" data-act="cut"><span class="dot"></span>Vue en coupe</button>
+  <button class="act" data-act="water"><span class="dot" style="background:#5aa9d6"></span>Suivre l'eau</button>
+  <button class="act" data-act="storm"><span class="dot" style="background:#d98b3f"></span>Tempête de sable</button>
+  <button class="act" data-act="fail"><span class="dot" style="background:#d1583f"></span>Panne</button>
+  <button class="act" data-act="build"><span class="dot" style="background:#7fb069"></span>Construire</button>
+</nav>
+
+<div id="sliders">
+  <div class="row">
+    <label>Pente du bac <b id="lblSlope">1,5 cm</b></label>
+    <input id="slope" type="range" min="-2" max="4" step="0.1" value="1.5">
+  </div>
+  <div class="row">
+    <label>Jour du cycle <b id="lblDay">3</b></label>
+    <input id="day" type="range" min="1" max="6" step="0.02" value="3">
+  </div>
+</div>
+
+<div id="joystick"><div class="knob"></div></div>
+
+<section id="sheet" aria-live="polite">
+  <button class="close" id="sheetClose" aria-label="Fermer">✕</button>
+  <h2 id="shTitle">—</h2>
+  <p class="ar" id="shAr"></p>
+  <div class="grid" id="shGrid"></div>
+</section>
+
+<section id="buildbar">
+  <div class="step" id="bStep">Étape 1 / 12</div>
+  <h3 id="bTitle">—</h3>
+  <p id="bText"></p>
+  <div class="meas" id="bMeas"></div>
+  <div class="why" id="bWhy"></div>
+  <div class="nav">
+    <button id="bPrev">◀ Précédent</button>
+    <button id="bNext" class="pri">Suivant ▶</button>
+    <button id="bQuit">Quitter</button>
+  </div>
+</section>
+
+<div id="intro">
+  <div class="card">
+    <p class="sub">Visite guidée · Mauritanie</p>
+    <h1>Une pièce de 40 m² pour cultiver du fourrage vert toute l'année</h1>
+    <p>8,00 m d'est en ouest, 5,00 m du nord au sud, 2,80 m de haut. Murs en banco de 0,40 m, double toit, eau qui descend toute seule des fûts jusqu'aux bacs, air filtré par de la toile de jute mouillée.</p>
+    <ul>
+      <li><b>Marchez dedans</b> : joystick à gauche, glissez à droite pour regarder. Sur ordinateur : ZQSD / flèches + souris.</li>
+      <li><b>Touchez une pièce</b> : son nom en français et en arabe, sa taille, son rôle, sa panne la plus courante.</li>
+      <li><b>Touchez un robinet</b> : l'eau coule dans ce niveau-là seulement.</li>
+      <li><b>Les 5 boutons</b> en bas : coupe, suivre l'eau, tempête de sable, panne, et construire pas à pas.</li>
+    </ul>
+    <button id="btnStart">Entrer dans la pièce</button>
+    <div class="foot">96 bacs · cycle de 6 jours · 12 robinets · aucune pompe pour arroser</div>
+  </div>
+</div>
+
+<script type="module">
+
+/* =====================================================================
+   0. Three.js (CDN avec secours)
+   ===================================================================== */
+const CDN = [
+  'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js',
+  'https://unpkg.com/three@0.160.1/build/three.module.js'
+];
+let THREE = null, lastErr = null;
+for (const url of CDN) {
+  try { THREE = await import(url); break; } catch (e) { lastErr = e; }
+}
+if (!THREE) {
+  document.getElementById('loading').innerHTML =
+    'Impossible de charger la bibliothèque 3D.<br>Vérifiez la connexion internet puis rechargez la page.';
+  throw lastErr;
+}
+
+/* =====================================================================
+   1. Dimensions du cahier des charges (mètres)
+   ===================================================================== */
+const W = 8.00;        // intérieur est-ouest
+const D = 5.00;        // intérieur nord-sud
+const H = 2.80;        // hauteur intérieure
+const WT = 0.40;       // épaisseur murs banco
+const SX = 1.50;       // profondeur du sas
+const POST = 0.15;     // poteaux
+const ROW_L = 6.00, ROW_D = 0.50;   // étagères
+const LEVELS = [0.50, 1.00, 1.50];
+const BIN_L = 0.75, BIN_D = 0.50, BIN_H = 0.035;
+const BINS_PER_LEVEL = 8;
+
+// Rampes (z) : mur nord, dos à dos centre, mur sud
+const ROWS = [
+  { z0: 0.00, z1: 0.50, front: 0.50, name: 'Rangée nord' },
+  { z0: 1.90, z1: 2.40, front: 1.90, name: 'Rangée centre-nord' },
+  { z0: 2.60, z1: 3.10, front: 3.10, name: 'Rangée centre-sud' },
+  { z0: 4.50, z1: 5.00, front: 4.50, name: 'Rangée sud' }
+];
+const RX0 = 1.00, RX1 = 7.00;          // étagères de x=1,00 à 7,00
+const POST_X = [1.00, 4.00, 7.00];     // axe central
+const floorY = x => 0.08 * (1 - x / W); // pente 1 % vers l'ouest (x=8 -> 0,00)
+
+/* =====================================================================
+   2. Rendu
+   ===================================================================== */
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 820 ? 1.75 : 2));
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.04, 220);
+camera.position.set(3.2, 1.62, 4.2);
+
+/* =====================================================================
+   3. Textures procédurales (aucune image externe)
+   ===================================================================== */
+function cvs(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
+
+function T(canvas, rx = 1, ry = 1, srgb = true) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+function noiseCanvas(w, h, r, g, b, amp) {
+  const c = cvs(w, h), ctx = c.getContext('2d');
+  const d = ctx.createImageData(w, h);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * amp;
+    d.data[i] = r + n; d.data[i + 1] = g + n; d.data[i + 2] = b + n; d.data[i + 3] = 255;
+  }
+  ctx.putImageData(d, 0, 0);
+  return c;
+}
+function blotches(ctx, w, h, n, color, a0, a1, r0, r1) {
+  for (let i = 0; i < n; i++) {
+    const x = Math.random() * w, y = Math.random() * h, rad = rnd(r0, r1);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    const a = rnd(a0, a1);
+    g.addColorStop(0, color.replace('A', a.toFixed(3)));
+    g.addColorStop(1, color.replace('A', '0'));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill();
+  }
+}
+
+// banco intérieur : terre enduite, ocre
+function texBancoInt() {
+  const s = 512, c = noiseCanvas(s, s, 168, 136, 100, 26), ctx = c.getContext('2d');
+  blotches(ctx, s, s, 40, 'rgba(120,88,58,A)', 0.05, 0.18, 30, 120);
+  blotches(ctx, s, s, 30, 'rgba(206,182,148,A)', 0.05, 0.16, 20, 90);
+  ctx.strokeStyle = 'rgba(96,70,48,.35)'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath(); let x = rnd(0, s), y = rnd(0, s); ctx.moveTo(x, y);
+    for (let k = 0; k < 7; k++) { x += rnd(-26, 26); y += rnd(-26, 26); ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  return c;
+}
+// chaux blanche extérieure
+function texBancoExt() {
+  const s = 512, c = noiseCanvas(s, s, 236, 231, 218, 12), ctx = c.getContext('2d');
+  blotches(ctx, s, s, 34, 'rgba(198,186,162,A)', 0.04, 0.14, 24, 110);
+  blotches(ctx, s, s, 20, 'rgba(226,206,168,A)', 0.05, 0.12, 30, 90);
+  return c;
+}
+// ciment
+function texConcrete() {
+  const s = 512, c = noiseCanvas(s, s, 158, 156, 148, 22), ctx = c.getContext('2d');
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = Math.random() > .5 ? 'rgba(120,118,110,.35)' : 'rgba(196,194,186,.35)';
+    ctx.beginPath(); ctx.arc(Math.random() * s, Math.random() * s, rnd(0.6, 2.4), 0, 7); ctx.fill();
+  }
+  blotches(ctx, s, s, 16, 'rgba(110,108,100,A)', 0.04, 0.10, 40, 140);
+  return c;
+}
+// tôle ondulée claire
+function texMetal() {
+  const s = 512, c = cvs(s, s), ctx = c.getContext('2d');
+  for (let x = 0; x < s; x++) {
+    const k = Math.sin(x / s * Math.PI * 2 * 8);
+    const v = 196 + k * 34 + rnd(-5, 5);
+    ctx.fillStyle = `rgb(${v | 0},${(v + 2) | 0},${(v + 4) | 0})`;
+    ctx.fillRect(x, 0, 1, s);
+  }
+  ctx.globalAlpha = .05;
+  for (let i = 0; i < 120; i++) { ctx.fillStyle = '#7a7f80'; ctx.fillRect(0, Math.random() * s, s, rnd(1, 3)); }
+  ctx.globalAlpha = 1;
+  return c;
+}
+// toile de jute
+function texJute(wet) {
+  const s = 256, c = cvs(s, s), ctx = c.getContext('2d');
+  const base = wet ? [122, 100, 66] : [186, 160, 112];
+  ctx.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`; ctx.fillRect(0, 0, s, s);
+  for (let y = 0; y < s; y += 4) {
+    ctx.fillStyle = `rgba(${base[0] - 26},${base[1] - 22},${base[2] - 18},.55)`;
+    ctx.fillRect(0, y, s, 2);
+  }
+  for (let x = 0; x < s; x += 4) {
+    ctx.fillStyle = `rgba(${base[0] + 16},${base[1] + 14},${base[2] + 10},.30)`;
+    ctx.fillRect(x, 0, 2, s);
+  }
+  const d = ctx.getImageData(0, 0, s, s);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * 16;
+    d.data[i] += n; d.data[i + 1] += n; d.data[i + 2] += n;
+  }
+  ctx.putImageData(d, 0, 0);
+  return c;
+}
+// palmes sèches
+function texPalm() {
+  const s = 256, c = cvs(s, s), ctx = c.getContext('2d');
+  ctx.fillStyle = '#6d6a37'; ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 90; i++) {
+    ctx.strokeStyle = `rgba(${rnd(90, 150) | 0},${rnd(92, 140) | 0},${rnd(46, 80) | 0},.8)`;
+    ctx.lineWidth = rnd(1, 3);
+    ctx.beginPath(); const x = Math.random() * s;
+    ctx.moveTo(x, 0); ctx.quadraticCurveTo(x + rnd(-14, 14), s / 2, x + rnd(-20, 20), s); ctx.stroke();
+  }
+  return c;
+}
+// sable
+function texSand() {
+  const s = 256, c = noiseCanvas(s, s, 208, 182, 134, 26), ctx = c.getContext('2d');
+  for (let i = 0; i < 1400; i++) {
+    ctx.fillStyle = Math.random() > .5 ? 'rgba(176,148,104,.5)' : 'rgba(232,212,172,.5)';
+    ctx.beginPath(); ctx.arc(Math.random() * s, Math.random() * s, rnd(0.5, 1.6), 0, 7); ctx.fill();
+  }
+  return c;
+}
+// gravier
+function texGravel() {
+  const s = 256, c = noiseCanvas(s, s, 132, 126, 116, 18), ctx = c.getContext('2d');
+  for (let i = 0; i < 420; i++) {
+    const v = rnd(88, 178) | 0;
+    ctx.fillStyle = `rgb(${v},${(v - 4) | 0},${(v - 12) | 0})`;
+    ctx.beginPath(); ctx.ellipse(Math.random() * s, Math.random() * s, rnd(2, 6), rnd(1.6, 5), rnd(0, 3), 0, 7); ctx.fill();
+  }
+  return c;
+}
+// panneau solaire
+function texSolar() {
+  const s = 256, c = cvs(s, s), ctx = c.getContext('2d');
+  ctx.fillStyle = '#16233a'; ctx.fillRect(0, 0, s, s);
+  for (let y = 0; y < s; y += 32) for (let x = 0; x < s; x += 32) {
+    ctx.fillStyle = `rgba(${rnd(24, 40) | 0},${rnd(48, 74) | 0},${rnd(90, 126) | 0},1)`;
+    ctx.fillRect(x + 2, y + 2, 28, 28);
+    ctx.strokeStyle = 'rgba(190,205,225,.35)'; ctx.lineWidth = 1;
+    ctx.strokeRect(x + 2, y + 2, 28, 28);
+  }
+  return c;
+}
+// bois
+function texWood() {
+  const s = 256, c = cvs(s, s), ctx = c.getContext('2d');
+  ctx.fillStyle = '#8a6a44'; ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 70; i++) {
+    ctx.strokeStyle = `rgba(${rnd(70, 130) | 0},${rnd(50, 96) | 0},${rnd(30, 66) | 0},.5)`;
+    ctx.lineWidth = rnd(0.6, 2.2);
+    const y = Math.random() * s;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(s * .3, y + rnd(-6, 6), s * .7, y + rnd(-6, 6), s, y + rnd(-4, 4)); ctx.stroke();
+  }
+  return c;
+}
+// herbe (texture de brins pour les touffes)
+function texGrass() {
+  const s = 128, c = cvs(s, s), ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, s, s);
+  for (let i = 0; i < 60; i++) {
+    ctx.strokeStyle = `rgba(${rnd(70, 140) | 0},${rnd(120, 190) | 0},${rnd(50, 90) | 0},.9)`;
+    ctx.lineWidth = rnd(1, 2.5);
+    const x = Math.random() * s;
+    ctx.beginPath(); ctx.moveTo(x, s); ctx.quadraticCurveTo(x + rnd(-12, 12), s * .4, x + rnd(-20, 20), rnd(0, s * .5)); ctx.stroke();
+  }
+  return c;
+}
+
+/* =====================================================================
+   4. Matériaux PBR
+   ===================================================================== */
+const bancoIntC = texBancoInt(), bancoExtC = texBancoExt(), concC = texConcrete();
+const metalC = texMetal(), juteC = texJute(false), juteWetC = texJute(true);
+const palmC = texPalm(), sandC = texSand(), gravelC = texGravel(), solarC = texSolar();
+const woodC = texWood();
+
+const mat = {
+  bancoInt: new THREE.MeshStandardMaterial({ map: T(bancoIntC, 2, 2), bumpMap: T(bancoIntC, 2, 2, false), bumpScale: .06, roughness: .96, metalness: 0 }),
+  bancoExt: new THREE.MeshStandardMaterial({ map: T(bancoExtC, 2, 2), bumpMap: T(bancoExtC, 2, 2, false), bumpScale: .05, roughness: .93, metalness: 0 }),
+  bancoRaw: new THREE.MeshStandardMaterial({ map: T(bancoIntC, 1, 1), roughness: .98, metalness: 0, color: 0xb99a72 }),
+  concrete: new THREE.MeshStandardMaterial({ map: T(concC, 3, 2), bumpMap: T(concC, 3, 2, false), bumpScale: .04, roughness: .92, metalness: 0 }),
+  concreteRaw: new THREE.MeshStandardMaterial({ color: 0x9c988e, roughness: .95, metalness: 0 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0x6f7377, roughness: .52, metalness: .78 }),
+  steelDark: new THREE.MeshStandardMaterial({ color: 0x3c3f42, roughness: .58, metalness: .7 }),
+  galva: new THREE.MeshStandardMaterial({ map: T(metalC, 4, 1), bumpMap: T(metalC, 4, 1, false), bumpScale: .08, color: 0xf0f2f2, roughness: .55, metalness: .35, side: THREE.DoubleSide }),
+  roofUnder: new THREE.MeshStandardMaterial({ color: 0x8d8a80, roughness: .8, metalness: .3, side: THREE.DoubleSide }),
+  blackPipe: new THREE.MeshStandardMaterial({ color: 0x22242a, roughness: .42, metalness: .08 }),
+  bluePipe: new THREE.MeshStandardMaterial({ color: 0x24557f, roughness: .5, metalness: .1 }),
+  brass: new THREE.MeshStandardMaterial({ color: 0xb08a3c, roughness: .35, metalness: .85 }),
+  red: new THREE.MeshStandardMaterial({ color: 0xb03a2a, roughness: .5, metalness: .1 }),
+  blue: new THREE.MeshStandardMaterial({ color: 0x2a6ea8, roughness: .48, metalness: .05 }),
+  blueDrum: new THREE.MeshStandardMaterial({ color: 0x2f6ea6, roughness: .38, metalness: .05 }),
+  whitePlastic: new THREE.MeshStandardMaterial({ color: 0xeef1ec, roughness: .55, metalness: .02 }),
+  greyPlastic: new THREE.MeshStandardMaterial({ color: 0x6d7276, roughness: .6, metalness: .05 }),
+  greyPlasticDS: new THREE.MeshStandardMaterial({ color: 0x6d7276, roughness: .6, metalness: .05, side: THREE.DoubleSide }),
+  jute: new THREE.MeshStandardMaterial({ map: T(juteC, 3, 3), bumpMap: T(juteC, 3, 3, false), bumpScale: .05, roughness: .95, metalness: 0, side: THREE.DoubleSide }),
+  juteWet: new THREE.MeshStandardMaterial({ map: T(juteWetC, 3, 3), bumpMap: T(juteWetC, 3, 3, false), bumpScale: .06, roughness: .8, metalness: 0, color: 0xcfc6b4, side: THREE.DoubleSide }),
+  palm: new THREE.MeshStandardMaterial({ map: T(palmC, 2, 1), roughness: .9, metalness: 0, side: THREE.DoubleSide }),
+  wood: new THREE.MeshStandardMaterial({ map: T(woodC, 1, 1), roughness: .85, metalness: 0 }),
+  sand: new THREE.MeshStandardMaterial({ map: T(sandC, 6, 6), roughness: 1, metalness: 0 }),
+  gravel: new THREE.MeshStandardMaterial({ map: T(gravelC, 3, 3), roughness: .95, metalness: 0 }),
+  ground: new THREE.MeshStandardMaterial({ map: T(sandC, 26, 26), color: 0xd8bd8c, roughness: 1, metalness: 0 }),
+  solar: new THREE.MeshStandardMaterial({ map: T(solarC, 1, 1), roughness: .28, metalness: .45 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0xbfd8e0, roughness: .08, metalness: 0, transparent: true, opacity: .26, side: THREE.DoubleSide }),
+  wire: new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: .7, metalness: .2 }),
+  grass: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .82, metalness: 0, side: THREE.DoubleSide }),
+  root: new THREE.MeshStandardMaterial({ color: 0xf1efe4, roughness: .9, metalness: 0 }),
+  cutGrass: new THREE.MeshStandardMaterial({ color: 0x7cb84e, roughness: .9, metalness: 0 }),
+  seed: new THREE.MeshStandardMaterial({ color: 0xd8c089, roughness: .8, metalness: 0 }),
+  water: new THREE.MeshStandardMaterial({ color: 0xa8e4ff, emissive: 0x2b6f93, emissiveIntensity: .28, roughness: .05, metalness: 0, transparent: true, opacity: .9 }),
+  waterDeep: new THREE.MeshStandardMaterial({ color: 0x2f7fa8, roughness: .12, metalness: .1, transparent: true, opacity: .9 }),
+  puddle: new THREE.MeshStandardMaterial({ color: 0x7fc4de, roughness: .05, metalness: 0, transparent: true, opacity: .7 }),
+  dust: new THREE.PointsMaterial({ color: 0xd9b98a, size: .05, transparent: true, opacity: .0, depthWrite: false })
+};
+
+/* =====================================================================
+   5. Petits utilitaires de géométrie
+   ===================================================================== */
+function toNonIndexed(g) { return g.index ? g.toNonIndexed() : g; }
+function geoX(geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
+  const g = toNonIndexed(geo.clone());
+  const m = new THREE.Matrix4().compose(
+    new THREE.Vector3(x, y, z),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
+    new THREE.Vector3(sx, sy, sz));
+  g.applyMatrix4(m);
+  return g;
+}
+function mergeGeos(list) {
+  let total = 0;
+  for (const g of list) total += g.attributes.position.count;
+  const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2);
+  let o = 0, u = 0;
+  for (const g of list) {
+    pos.set(g.attributes.position.array, o);
+    nor.set(g.attributes.normal.array, o);
+    o += g.attributes.position.array.length;
+    if (g.attributes.uv) { uv.set(g.attributes.uv.array, u); }
+    u += g.attributes.position.count * 2;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return out;
+}
+// dalle : coordonnées min/max
+function slab(g, material, x0, x1, y0, y1, z0, z1, part) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)), material);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  m.castShadow = true; m.receiveShadow = true;
+  if (part) m.userData.part = part;
+  g.add(m);
+  return m;
+}
+function cyl(g, material, r, h, x, y, z, axis = 'y', part, seg = 16, open = false) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg, 1, open), material);
+  if (axis === 'x') m.rotation.z = Math.PI / 2;
+  if (axis === 'z') m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  if (part) m.userData.part = part;
+  g.add(m);
+  return m;
+}
+function roundedRect(w, h, r) {
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+function rboxGeo(w, h, d, r = 0.012) {
+  const rr = Math.min(r, w * 0.45, h * 0.45, d * 0.45);
+  const g = new THREE.ExtrudeGeometry(roundedRect(w - 2 * rr, h - 2 * rr, rr * 0.85), {
+    depth: Math.max(0.002, d - 2 * rr), bevelEnabled: true, bevelThickness: rr, bevelSize: rr,
+    bevelSegments: 2, curveSegments: 3, steps: 1
+  });
+  g.translate(0, 0, -(d - 2 * rr) / 2);
+  g.computeVertexNormals();
+  return g;
+}
+function rbox(g, material, w, h, d, x, y, z, part, r = 0.012) {
+  const m = new THREE.Mesh(rboxGeo(w, h, d, r), material);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  if (part) m.userData.part = part;
+  g.add(m);
+  return m;
+}
+// tuyau le long d'une polyligne + raccords aux coudes
+function pipePath(g, material, pts, r, part, seg = 10) {
+  const v = pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+  const curve = new THREE.CurvePath();
+  for (let i = 0; i < v.length - 1; i++) curve.add(new THREE.LineCurve3(v[i], v[i + 1]));
+  const geo = new THREE.TubeGeometry(curve, Math.max(12, v.length * 4), r, seg, false);
+  const m = new THREE.Mesh(geo, material);
+  m.castShadow = true; m.receiveShadow = true;
+  if (part) m.userData.part = part;
+  g.add(m);
+  for (let i = 1; i < v.length - 1; i++) {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(r * 1.22, 10, 8), material);
+    f.position.copy(v[i]); f.castShadow = false;
+    if (part) f.userData.part = part;
+    g.add(f);
+  }
+  return m;
+}
+function group(name, parent) {
+  const g = new THREE.Group(); g.name = name;
+  (parent || scene).add(g);
+  return g;
+}
+
+/* =====================================================================
+   6. Groupes de construction (visibilité par étape)
+   ===================================================================== */
+const G = {};
+function grp(key, step, parent) {
+  const g = group(key, parent || scene);
+  g.userData.minStep = step;
+  G[key] = g;
+  return g;
+}
+const gSite = grp('site', 1);
+const gFound = grp('fondations', 2);
+const gFloor = grp('sol', 3);
+const gWalls = grp('murs', 4);
+const gPosts = grp('poteaux', 5);
+const gRoof1 = grp('toit1', 6);
+const gRoof2 = grp('toit2', 6);
+const gSas = grp('sas', 7);
+const gWindows = grp('fenetres', 8);
+const gShelves = grp('etageres', 9);
+const gBins = grp('bacs', 10);
+const gWater = grp('eau', 11);
+const gAir = grp('air', 12);
+const gPlant = grp('culture', 10);
+
+/* =====================================================================
+   7. Terrain, fondations, sol
+   ===================================================================== */
+{
+  const g = new THREE.PlaneGeometry(70, 70, 46, 46);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    const d = Math.max(Math.abs(x) - 7, Math.abs(y) - 6);
+    const k = Math.max(0, d) * 0.02;
+    p.setZ(i, (Math.sin(x * 0.35) * Math.cos(y * 0.4) * 0.35 + Math.sin(x * 1.1 + y * 0.7) * 0.08) * k);
+  }
+  g.computeVertexNormals();
+  const ground = new THREE.Mesh(g, mat.ground);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.07;
+  ground.receiveShadow = true;
+  ground.userData.part = 'terrain';
+  gSite.add(ground);
+}
+// piquets et cordeau du tracé (étape 1)
+{
+  const stakes = [[-0.40, -0.40], [8.40, -0.40], [8.40, 5.40], [-0.40, 5.40]];
+  for (const [x, z] of stakes) {
+    const s = cyl(gSite, mat.wood, 0.025, 0.75, x, 0.32, z);
+    s.userData.part = 'tracé';
+  }
+  const pts = [];
+  for (let i = 0; i < 4; i++) {
+    const a = stakes[i], b = stakes[(i + 1) % 4];
+    pts.push(new THREE.Vector3(a[0], 0.62, a[1]), new THREE.Vector3(b[0], 0.62, b[1]));
+  }
+  const lg = new THREE.BufferGeometry().setFromPoints(pts);
+  const line = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffcc55 }));
+  line.userData.part = 'tracé';
+  gSite.add(line);
+}
+// semelles
+slab(gFound, mat.concreteRaw, -0.60, 8.60, -0.55, -0.10, -0.60, 0.20);
+slab(gFound, mat.concreteRaw, -0.60, 8.60, -0.55, -0.10, 4.80, 5.60);
+slab(gFound, mat.concreteRaw, 7.80, 8.60, -0.55, -0.10, 0.20, 4.80);
+slab(gFound, mat.concreteRaw, -2.50, -0.20, -0.55, -0.10, 0.20, 4.80);
+slab(gFound, mat.concreteRaw, -2.50, -0.20, -0.55, -0.10, -0.60, 0.20);
+slab(gFound, mat.concreteRaw, -2.50, -0.20, -0.55, -0.10, 4.80, 5.60);
+
+// dalle : pente 1 % vers l'ouest (évacuation près de la porte du sas)
+const floorMesh = (() => {
+  const g = new THREE.BoxGeometry(8.90, 0.14, 5.90);
+  const m = new THREE.Mesh(g, mat.concrete);
+  m.position.set(4.0, -0.01, 2.5);
+  m.rotation.z = -0.01;               // 1 cm par mètre
+  m.receiveShadow = true; m.castShadow = true;
+  m.userData.part = 'sol';
+  gFloor.add(m);
+  return m;
+})();
+// caniveau + grille d'évacuation (point bas)
+slab(gFloor, mat.steelDark, 0.04, 0.30, -0.02, 0.005, 1.55, 3.45);
+{
+  const bars = [];
+  for (let z = 1.62; z < 3.42; z += 0.09) bars.push(geoX(new THREE.BoxGeometry(0.24, 0.02, 0.035), 0.17, 0.02, z));
+  const gm = new THREE.Mesh(mergeGeos(bars), mat.steel);
+  gm.castShadow = true; gm.userData.part = 'évacuation';
+  gFloor.add(gm);
+}
+pipePath(gFloor, mat.greyPlastic, [[0.17, -0.02, 2.50], [0.17, -0.02, 5.30], [-0.10, -0.02, 5.30]], 0.032, 'évacuation');
+
+/* =====================================================================
+   8. Murs en banco (0,40) — intérieur terre, extérieur chaux blanche
+   ===================================================================== */
+function buildWall(parent, pieces, axis, outerSide, part, hMax) {
+  const t = 0.045;
+  const inner = [], outer = [];
+  for (const p of pieces) {
+    if (axis === 'z') {
+      if (outerSide === 'min') {
+        outer.push([p[0], p[1], p[2], p[3], p[4], p[4] + t]);
+        inner.push([p[0], p[1], p[2], p[3], p[4] + t, p[5]]);
+      } else {
+        outer.push([p[0], p[1], p[2], p[3], p[5] - t, p[5]]);
+        inner.push([p[0], p[1], p[2], p[3], p[4], p[5] - t]);
+      }
+    } else {
+      if (outerSide === 'min') {
+        outer.push([p[0], p[0] + t, p[2], p[3], p[4], p[5]]);
+        inner.push([p[0] + t, p[1], p[2], p[3], p[4], p[5]]);
+      } else {
+        outer.push([p[1] - t, p[1], p[2], p[3], p[4], p[5]]);
+        inner.push([p[0], p[1] - t, p[2], p[3], p[4], p[5]]);
+      }
+    }
+  }
+  const mk = (list, material) => {
+    const geos = list.map(p => geoX(new THREE.BoxGeometry(p[1] - p[0], p[3] - p[2], p[5] - p[4]),
+      (p[0] + p[1]) / 2, (p[2] + p[3]) / 2, (p[4] + p[5]) / 2));
+    const m = new THREE.Mesh(mergeGeos(geos), material);
+    m.castShadow = true; m.receiveShadow = true;
+    m.userData.part = part;
+    parent.add(m);
+    return m;
+  };
+  mk(inner, mat.bancoInt);
+  mk(outer, mat.bancoExt);
+}
+
+// --- mur nord : 4 fenêtres 0,60 x 0,30 en haut (y 2,35-2,65)
+const winN = [1.5, 3.0, 5.0, 6.5];
+const northPieces = [
+  [-0.40, 8.40, -0.05, 2.35, -0.40, 0.00],
+  [-0.40, 8.40, 2.65, 2.80, -0.40, 0.00]
+];
+{
+  let x = -0.40;
+  for (const cx of winN) {
+    northPieces.push([x, cx - 0.30, 2.35, 2.65, -0.40, 0.00]);
+    x = cx + 0.30;
+  }
+  northPieces.push([x, 8.40, 2.35, 2.65, -0.40, 0.00]);
+}
+const gWN = group('mur nord', gWalls), gWS = group('mur sud', gWalls), gWE = group('mur est', gWalls), gWW = group('mur ouest', gWalls);
+buildWall(gWN, northPieces, 'z', 'min', 'mur nord');
+
+// --- mur sud : plein
+buildWall(gWS, [[-0.40, 8.40, -0.05, 2.80, 5.00, 5.40]], 'z', 'max', 'mur sud');
+
+// --- mur est : 2 fenêtres + 4 ouvertures de ventilateurs
+const winE = [1.25, 3.75];
+const fanZ = [0.65, 1.85, 3.15, 4.35];
+const eastPieces = [
+  [8.00, 8.40, -0.05, 1.83, 0.00, 5.00],
+  [8.00, 8.40, 2.27, 2.35, 0.00, 5.00],
+  [8.00, 8.40, 2.65, 2.80, 0.00, 5.00]
+];
+{
+  let z = 0.00;
+  for (const cz of fanZ) { eastPieces.push([8.00, 8.40, 1.83, 2.27, z, cz - 0.22]); z = cz + 0.22; }
+  eastPieces.push([8.00, 8.40, 1.83, 2.27, z, 5.00]);
+  z = 0.00;
+  for (const cz of winE) { eastPieces.push([8.00, 8.40, 2.35, 2.65, z, cz - 0.30]); z = cz + 0.30; }
+  eastPieces.push([8.00, 8.40, 2.35, 2.65, z, 5.00]);
+}
+buildWall(gWE, eastPieces, 'x', 'max', 'mur est');
+
+// --- mur ouest (entre pièce et sas) : porte 1,00 au milieu + 2 toiles de jute 1,50 x 1,80
+const westPieces = [
+  [-0.40, 0.00, -0.05, 0.60, 0.00, 5.00],
+  [-0.40, 0.00, 2.40, 2.80, 0.00, 5.00],
+  [-0.40, 0.00, 0.60, 2.40, 0.00, 0.25],
+  [-0.40, 0.00, 0.60, 2.40, 1.75, 2.00],
+  [-0.40, 0.00, 0.60, 2.40, 3.00, 3.25],
+  [-0.40, 0.00, 0.60, 2.40, 4.75, 5.00],
+  [-0.40, 0.00, 2.10, 2.40, 2.00, 3.00]
+];
+buildWall(gWW, westPieces, 'x', 'min', 'mur ouest');
+
+/* =====================================================================
+   9. Poteaux 0,15 et poutre de 8,00
+   ===================================================================== */
+for (const x of POST_X) {
+  const base = floorY(x) - 0.02;
+  const m = rbox(gPosts, mat.wood, POST, 2.60 - base, POST, x, (2.60 + base) / 2, 2.50, 'poteau', 0.018);
+  // semelle de fondation du poteau
+  slab(gPosts, mat.concreteRaw, x - 0.16, x + 0.16, base - 0.10, base + 0.02, 2.34, 2.66);
+}
+rbox(gPosts, mat.wood, 8.00, 0.20, 0.15, 4.00, 2.70, 2.50, 'poutre', 0.014);
+
+/* =====================================================================
+   10. Premier toit (poutres + banco) et double toit en tôle claire
+   ===================================================================== */
+{
+  const joists = [];
+  for (let x = 0.25; x <= 7.80; x += 0.50) joists.push(geoX(new THREE.BoxGeometry(0.08, 0.08, 5.00), x, 2.84, 2.50));
+  joists.push(geoX(new THREE.BoxGeometry(0.08, 0.08, 5.00), 0.08, 2.84, 2.50));
+  joists.push(geoX(new THREE.BoxGeometry(0.08, 0.08, 5.00), 7.94, 2.84, 2.50));
+  const jm = new THREE.Mesh(mergeGeos(joists), mat.wood);
+  jm.castShadow = true; jm.receiveShadow = true; jm.userData.part = 'toit';
+  gRoof1.add(jm);
+  slab(gRoof1, mat.bancoInt, -0.40, 8.40, 2.88, 2.98, -0.40, 5.40, 'toit');
+}
+{
+  // piliers courts posés sur le premier toit
+  const pier = (x, z, y0) => slab(gRoof2, mat.bancoRaw, x - 0.10, x + 0.10, y0, 3.32, z - 0.10, z + 0.10, 'double toit');
+  for (const x of [0.60, 4.00, 7.40]) for (const z of [0.60, 4.40]) pier(x, z, 2.98);
+  for (const z of [0.60, 4.40]) pier(-1.90, z, 2.65);
+  // pannes métalliques
+  slab(gRoof2, mat.steelDark, -2.90, 9.00, 3.32, 3.48, 0.52, 0.68, 'double toit');
+  slab(gRoof2, mat.steelDark, -2.90, 9.00, 3.32, 3.48, 4.32, 4.48, 'double toit');
+  // tôle claire (débord 0,60)
+  const sheet = slab(gRoof2, mat.galva, -2.90, 9.00, 3.48, 3.495, -1.00, 6.00, 'double toit');
+  sheet.receiveShadow = true;
+  // rive
+  slab(gRoof2, mat.galva, -2.90, 9.00, 3.44, 3.50, -1.02, -0.99, 'double toit');
+  slab(gRoof2, mat.galva, -2.90, 9.00, 3.44, 3.50, 5.99, 6.02, 'double toit');
+}
+
+/* =====================================================================
+   11. Sas (1,50 de profondeur) + porte extérieure
+   ===================================================================== */
+// murs du sas (hauteur 2,55)
+buildWall(gSas, [[-2.30, -0.40, -0.05, 2.55, -0.40, 0.00]], 'z', 'min', 'sas');
+buildWall(gSas, [[-2.30, -1.45, -0.05, 2.55, 5.00, 5.40],
+                 [-0.85, -0.40, -0.05, 2.55, 5.00, 5.40],
+                 [-1.45, -0.85, -0.05, 1.75, 5.00, 5.40],
+                 [-1.45, -0.85, 2.25, 2.55, 5.00, 5.40]], 'z', 'max', 'sas');
+buildWall(gSas, [[-2.30, -1.90, -0.05, 2.55, 0.00, 2.00],
+                 [-2.30, -1.90, -0.05, 2.55, 3.00, 5.00],
+                 [-2.30, -1.90, 2.10, 2.55, 2.00, 3.00]], 'x', 'min', 'sas');
+// toit du sas
+slab(gSas, mat.bancoExt, -2.30, -0.40, 2.55, 2.65, -0.40, 5.40, 'sas');
+// encadrement + porte extérieure (métal)
+{
+  const df = mat.wood;
+  slab(gSas, df, -2.32, -1.88, 0.00, 2.12, 1.98, 2.02, 'porte');
+  slab(gSas, df, -2.32, -1.88, 0.00, 2.12, 2.98, 3.02, 'porte');
+  slab(gSas, df, -2.32, -1.88, 2.10, 2.14, 1.98, 3.02, 'porte');
+  const leaf = slab(gSas, mat.steelDark, -2.06, -2.02, 0.02, 2.10, 2.03, 2.97, 'porte');
+  leaf.rotation.y = 0.0;
+  // poignée
+  cyl(gSas, mat.steel, 0.012, 0.14, -2.00, 1.05, 2.90, 'z', 'porte');
+  // seuil
+  slab(gSas, mat.concreteRaw, -2.32, -1.86, -0.02, 0.04, 1.96, 3.04, 'porte');
+}
+// porte intérieure (pièce <-> sas), ouverte à 35°
+{
+  const pivot = new THREE.Group();
+  pivot.position.set(-0.20, 0, 2.00);
+  pivot.userData.part = 'porte';
+  const leaf = slab(pivot, mat.wood, 0, 0.045, 0.02, 2.08, 0, 0.98, 'porte');
+  pivot.rotation.y = -0.62;
+  gWalls.add(pivot);
+  cyl(pivot, mat.brass, 0.014, 0.12, 0.06, 1.02, 0.90, 'z', 'porte');
+}
+
+/* =====================================================================
+   12. Fenêtres vitrées fixes 0,60 x 0,30
+   ===================================================================== */
+function windowUnit(parent, cx, cy, cz, alongX) {
+  const w = 0.60, h = 0.30, t = 0.04;
+  const g2 = new THREE.Group();
+  g2.position.set(cx, cy, cz);
+  if (!alongX) g2.rotation.y = Math.PI / 2;
+  const frameMat = mat.wood;
+  const mk = (sx, sy, sz, px, py, pz) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), frameMat);
+    m.position.set(px, py, pz); m.castShadow = true; m.userData.part = 'fenêtre';
+    g2.add(m);
+  };
+  mk(w, t, 0.12, 0, h / 2, 0);
+  mk(w, t, 0.12, 0, -h / 2, 0);
+  mk(t, h, 0.12, -w / 2, 0, 0);
+  mk(t, h, 0.12, w / 2, 0, 0);
+  mk(t * 0.6, h, 0.08, 0, 0, 0);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, h - 0.04, 0.008), mat.glass);
+  glass.userData.part = 'fenêtre';
+  g2.add(glass);
+  parent.add(g2);
+}
+for (const cx of winN) windowUnit(gWindows, cx, 2.50, -0.20, true);
+for (const cz of winE) windowUnit(gWindows, 8.20, 2.50, cz, false);
+
+/* =====================================================================
+   13. Étagères 6,00 x 0,50 — 3 niveaux — 4 rangées
+   ===================================================================== */
+const TILT = 0.015;                     // 1,5 cm de pente par bac
+const rowMeta = [];
+const shelfBoards = [];
+ROWS.forEach((row, ri) => {
+  const frontSign = (Math.abs(row.front - row.z1) < 1e-6) ? 1 : -1;
+  const theta = 0.03 * frontSign * (TILT / 0.015);   // ~atan(1,5/50)
+  rowMeta.push({ ...row, ri, frontSign, theta });
+
+  const zc = (row.z0 + row.z1) / 2;
+  // montants
+  const ups = [];
+  for (const x of [1.00, 2.50, 4.00, 5.50, 7.00]) {
+    for (const z of [row.z0 + 0.03, row.z1 - 0.03]) {
+      ups.push(geoX(new THREE.BoxGeometry(0.04, 1.62, 0.04), x, 0.81 + floorY(x) - 0.04, z));
+    }
+  }
+  const um = new THREE.Mesh(mergeGeos(ups), mat.steelDark);
+  um.castShadow = true; um.receiveShadow = true; um.userData.part = 'étagère';
+  gShelves.add(um);
+
+  // traverses + plateaux à chaque niveau
+  for (const lvl of LEVELS) {
+    const rails = [];
+    for (const z of [row.z0 + 0.03, row.z1 - 0.03]) {
+      rails.push(geoX(new THREE.BoxGeometry(6.00, 0.05, 0.04), 4.00, lvl - 0.045, z));
+    }
+    const rm = new THREE.Mesh(mergeGeos(rails), mat.steelDark);
+    rm.castShadow = true; rm.userData.part = 'étagère';
+    gShelves.add(rm);
+
+    const board = new THREE.Mesh(rboxGeo(6.00, 0.025, 0.50, 0.008), mat.galva);
+    board.position.set(4.00, lvl - 0.0125, zc);
+    board.rotation.x = theta;
+    board.castShadow = true; board.receiveShadow = true;
+    board.userData.part = 'étagère';
+    board.userData.frontSign = frontSign;
+    shelfBoards.push(board);
+    gShelves.add(board);
+  }
+});
+
+/* =====================================================================
+   14. Bacs 0,75 x 0,50 x 0,035 — 8 par niveau, 96 au total (InstancedMesh)
+   ===================================================================== */
+function binGeometry() {
+  const parts = [];
+  const t = 0.006, H0 = 0.035;
+  parts.push(geoX(new THREE.BoxGeometry(0.75, t, 0.50), 0, t / 2, 0));
+  parts.push(geoX(new THREE.BoxGeometry(0.75, H0 - t, t), 0, (H0 + t) / 2, -0.25 + t / 2));
+  parts.push(geoX(new THREE.BoxGeometry(t, H0 - t, 0.50), -0.375 + t / 2, (H0 + t) / 2, 0));
+  parts.push(geoX(new THREE.BoxGeometry(t, H0 - t, 0.50), 0.375 - t / 2, (H0 + t) / 2, 0));
+  // face avant = fentes du côté de l'allée (6 barres, 5 fentes)
+  for (let i = 0; i < 6; i++) {
+    const x = -0.33 + i * 0.132;
+    parts.push(geoX(new THREE.BoxGeometry(0.09, H0 - t, t), x, (H0 + t) / 2, 0.25 - t / 2));
+  }
+  return mergeGeos(parts);
+}
+const binGeo = binGeometry();
+const BIN_COUNT = 96;
+const binInst = new THREE.InstancedMesh(binGeo, mat.whitePlastic, BIN_COUNT);
+binInst.castShadow = true; binInst.receiveShadow = true;
+binInst.userData.part = 'bac';
+gBins.add(binInst);
+
+const binData = [];      // {x,y,z,row,lvl,idx,theta,flip}
+{
+  let k = 0;
+  for (let ri = 0; ri < 4; ri++) {
+    const rm = rowMeta[ri];
+    const zc = (rm.z0 + rm.z1) / 2;
+    for (let li = 0; li < 3; li++) {
+      const lvl = LEVELS[li];
+      for (let b = 0; b < BINS_PER_LEVEL; b++) {
+        const x = 1.00 + 0.375 + b * 0.75;
+        binData.push({ x, y: lvl + 0.0125, z: zc, row: ri, lvl: li, idx: k, theta: rm.theta, flip: rm.frontSign < 0 });
+        k++;
+      }
+    }
+  }
+}
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
+const QX = new THREE.Quaternion(), QY = new THREE.Quaternion();
+function setBinMatrix(i, tiltCm) {
+  const d = binData[i];
+  const th = (tiltCm / 1.5) * d.theta;
+  QX.setFromAxisAngle(new THREE.Vector3(1, 0, 0), d.flip ? -th : th);
+  QY.setFromAxisAngle(new THREE.Vector3(0, 1, 0), d.flip ? Math.PI : 0);
+  _q.copy(QY).multiply(QX);
+  _v.set(d.x, d.y, d.z);
+  _m4.compose(_v, _q, _s);
+  binInst.setMatrixAt(i, _m4);
+}
+
+/* ---- herbe, graines, racines (instanced) ---- */
+const PER_BIN = 40;
+const tuftGeo = (() => {
+  const g = new THREE.ConeGeometry(0.010, 1, 3, 1, true);
+  g.translate(0, 0.5, 0);
+  return g;
+})();
+const grassInst = new THREE.InstancedMesh(tuftGeo, mat.grass, BIN_COUNT * PER_BIN);
+grassInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+grassInst.userData.part = 'herbe';
+grassInst.castShadow = false;
+gPlant.add(grassInst);
+
+const seedGeo = new THREE.IcosahedronGeometry(0.0075, 0);
+const seedInst = new THREE.InstancedMesh(seedGeo, mat.seed, BIN_COUNT * PER_BIN);
+seedInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+seedInst.userData.part = 'graines';
+gPlant.add(seedInst);
+
+const rootGeo = new THREE.BoxGeometry(0.70, 0.006, 0.45);
+const rootInst = new THREE.InstancedMesh(rootGeo, mat.root, BIN_COUNT);
+rootInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+rootInst.userData.part = 'racines';
+gPlant.add(rootInst);
+
+const tuftLocal = [];
+for (let i = 0; i < PER_BIN; i++) {
+  const col = i % 5, row = Math.floor(i / 5) % 8;
+  const gx = -0.31 + col * 0.155 + (Math.random() - 0.5) * 0.07;
+  const gz = -0.21 + row * 0.06 + (Math.random() - 0.5) * 0.04;
+  tuftLocal.push({ x: gx, z: gz, r: Math.random() * Math.PI, s: 0.65 + Math.random() * 0.6, ph: Math.random() * 6.28 });
+}
+const STAGE_H = [0.0, 0.010, 0.018, 0.030, 0.080, 0.150];
+const STAGE_COL = [0xd9c48c, 0xe8e6d0, 0xcfe0b0, 0xa8d46a, 0x74b545, 0x4f9a34];
+const _c = new THREE.Color();
+
+function stageHeight(s) {
+  const i = Math.max(0, Math.min(4, Math.floor(s)));
+  const f = s - i;
+  return STAGE_H[i] * (1 - f) + STAGE_H[i + 1] * f;
+}
+function stageColor(s, out) {
+  const i = Math.max(0, Math.min(4, Math.floor(s)));
+  const f = s - i;
+  out.setHex(STAGE_COL[i]).lerp(_c.setHex(STAGE_COL[i + 1]), f);
+  return out;
+}
+let growthPhase = 2.0;   // 0..6
+function updateGrowth(phase) {
+  growthPhase = phase;
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < BIN_COUNT; i++) {
+    const d = binData[i];
+    const s = ((i % 6) + phase) % 6;      // 6 stades répartis sur les 96 bacs
+    const h = stageHeight(s);
+    const col = stageColor(s, _c);
+    const th = 0.03 * (d.flip ? -1 : 1) * (currentTilt / 1.5);
+    QX.setFromAxisAngle(new THREE.Vector3(1, 0, 0), d.flip ? -th : th);
+    QY.setFromAxisAngle(new THREE.Vector3(0, 1, 0), d.flip ? Math.PI : 0);
+    const q = QY.clone().multiply(QX);
+    // graines
+    for (let k = 0; k < PER_BIN; k++) {
+      const idx = i * PER_BIN + k;
+      const t = tuftLocal[k];
+      const gy = 0.006;
+      const local = new THREE.Vector3(t.x, gy, t.z).applyQuaternion(q);
+      const grainVisible = s < 2.2 ? 1 : Math.max(0, 1 - (s - 2.2) * 1.5);
+      const sc = grainVisible * (0.7 + 0.3 * Math.sin(t.ph + phase));
+      m.compose(new THREE.Vector3(d.x + local.x, d.y + local.y + 0.006, d.z + local.z),
+        new THREE.Quaternion(), new THREE.Vector3(sc, sc, sc));
+      seedInst.setMatrixAt(idx, m);
+      // herbe
+      const grassOn = s > 0.35 ? 1 : 0;
+      const hh = Math.max(0.001, h * t.s * grassOn);
+      const local2 = new THREE.Vector3(t.x, 0.006, t.z).applyQuaternion(q);
+      const q2 = q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.r));
+      m.compose(new THREE.Vector3(d.x + local2.x, d.y + local2.y, d.z + local2.z), q2,
+        new THREE.Vector3(1, hh, 1));
+      grassInst.setMatrixAt(idx, m);
+      grassInst.setColorAt(idx, col);
+    }
+    // tapis de racines
+    const rootS = s < 1.4 ? 0 : Math.min(1, (s - 1.4) / 1.2);
+    m.compose(new THREE.Vector3(d.x, d.y + 0.010, d.z), q, new THREE.Vector3(rootS, 1, rootS));
+    rootInst.setMatrixAt(i, m);
+  }
+  binInst.instanceMatrix.needsUpdate = true;
+  grassInst.instanceMatrix.needsUpdate = true;
+  seedInst.instanceMatrix.needsUpdate = true;
+  rootInst.instanceMatrix.needsUpdate = true;
+  if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
+}
+
+/* ---- pente réglable (curseur) ---- */
+let currentTilt = 1.5;
+function applyTilt(cm) {
+  currentTilt = cm;
+  for (let i = 0; i < BIN_COUNT; i++) setBinMatrix(i, cm);
+  binInst.instanceMatrix.needsUpdate = true;
+  // plateaux qui suivent la pente
+  for (const b of shelfBoards) b.rotation.x = 0.03 * b.userData.frontSign * (cm / 1.5);
+  // stagnation / emportement des graines
+  if (cm < 0.4) {
+    gBins.children.forEach(() => {});
+    puddleGroup.visible = true;
+  } else {
+    puddleGroup.visible = false;
+  }
+  washoutGroup.visible = cm > 2.6;
+}
+// flaques (eau qui stagne) et grains emportés
+const puddleGroup = new THREE.Group();
+puddleGroup.userData.part = 'bac';
+gBins.add(puddleGroup);
+for (let i = 0; i < 96; i++) {
+  const d = binData[i];
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.40), mat.puddle);
+  p.rotation.x = -Math.PI / 2;
+  p.position.set(d.x, d.y + 0.014, d.z);
+  p.visible = true;
+  puddleGroup.add(p);
+}
+puddleGroup.visible = false;
+
+const washoutGroup = new THREE.Group();
+gBins.add(washoutGroup);
+for (let i = 0; i < 96; i += 3) {
+  const d = binData[i];
+  for (let k = 0; k < 5; k++) {
+    const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.009, 0), mat.seed);
+    s.position.set(d.x + (Math.random() - 0.5) * 0.6, d.y - 0.02 - Math.random() * 0.05, d.z + (Math.random() - 0.5) * 0.5);
+    washoutGroup.add(s);
+  }
+}
+washoutGroup.visible = false;
+
+/* =====================================================================
+   15. Réserve, fûts, pompe à main (dehors, nord)
+   ===================================================================== */
+const TANK = { x: 2.85, z: -3.30 };
+{
+  // ombrière en palmes
+  for (const [dx, dz] of [[-0.95, -0.85], [0.95, -0.85], [-0.95, 0.85], [0.95, 0.85]]) {
+    cyl(gWater, mat.wood, 0.045, 2.35, TANK.x + dx, 1.16, TANK.z + dz, 'y', 'ombrière');
+  }
+  slab(gWater, mat.palm, TANK.x - 1.25, TANK.x + 1.25, 2.32, 2.36, TANK.z - 1.15, TANK.z + 1.15, 'ombrière');
+  // cuve 1 000 L
+  rbox(gWater, mat.blueDrum, 1.20, 0.95, 1.00, TANK.x, 0.48, TANK.z, 'réserve', 0.03);
+  slab(gWater, mat.blue, TANK.x - 0.62, TANK.x + 0.62, 0.95, 1.02, TANK.z - 0.52, TANK.z + 0.52, 'réserve');
+  cyl(gWater, mat.blue, 0.10, 0.06, TANK.x + 0.35, 1.05, TANK.z, 'y', 'réserve');
+  slab(gWater, mat.concreteRaw, TANK.x - 0.70, TANK.x + 0.70, -0.05, 0.03, TANK.z - 0.60, TANK.z + 0.60, 'réserve');
+  // flotteur / jauge
+  cyl(gWater, mat.whitePlastic, 0.015, 0.30, TANK.x - 0.45, 1.12, TANK.z + 0.30, 'y', 'réserve');
+}
+// support maçonné des fûts (fond à 2,60)
+{
+  slab(gWater, mat.concreteRaw, 0.55, 2.25, 0.00, 2.60, -2.77, -1.94, 'fûts');
+  slab(gWater, mat.concreteRaw, 0.50, 2.30, 2.58, 2.64, -2.82, -1.89, 'fûts');
+  for (const dx of [0.98, 1.72]) {
+    cyl(gWater, mat.blueDrum, 0.29, 0.90, dx, 3.09, -2.35, 'y', 'fûts', 22);
+    cyl(gWater, mat.blue, 0.30, 0.035, dx, 3.53, -2.35, 'y', 'fûts', 22);
+    cyl(gWater, mat.blue, 0.295, 0.02, dx, 2.98, -2.35, 'y', 'fûts', 22);
+    cyl(gWater, mat.blue, 0.295, 0.02, dx, 3.20, -2.35, 'y', 'fûts', 22);
+  }
+  // liaison entre les deux fûts
+  pipePath(gWater, mat.blackPipe, [[0.98, 2.72, -2.35], [1.72, 2.72, -2.35]], 0.016, 'fûts');
+  // chapeau de remplissage
+  cyl(gWater, mat.greyPlastic, 0.09, 0.05, 1.72, 3.56, -2.35, 'y', 'fûts');
+}
+// pompe à main (remonte la réserve vers les fûts)
+{
+  const px = 2.35, pz = -2.35;
+  cyl(gWater, mat.steelDark, 0.09, 0.55, px, 0.62, pz, 'y', 'pompe');
+  slab(gWater, mat.steelDark, px - 0.16, px + 0.16, 0.28, 0.36, pz - 0.14, pz + 0.14, 'pompe');
+  const lever = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.95), mat.steel);
+  lever.position.set(px, 0.95, pz - 0.35);
+  lever.rotation.x = 0.28;
+  lever.castShadow = true; lever.userData.part = 'pompe';
+  gWater.add(lever);
+  pipePath(gWater, mat.greyPlastic, [[px, 0.35, pz], [px, 0.16, pz], [TANK.x + 0.55, 0.16, pz], [TANK.x + 0.55, 0.55, TANK.z + 0.30]], 0.022, 'pompe');
+  pipePath(gWater, mat.greyPlastic, [[px, 0.90, pz + 0.10], [px, 2.30, pz + 0.10], [px, 3.40, pz + 0.10], [1.72, 3.45, -2.35]], 0.020, 'pompe');
+  // petite pompe solaire en option
+  const opt = new THREE.Group();
+  opt.position.set(4.05, 0, -2.77);
+  slab(opt, mat.greyPlastic, -0.16, 0.16, 0.10, 0.42, -0.14, 0.14, 'pompe');
+  const pnl = slab(opt, mat.solar, -0.32, 0.32, 0.55, 0.98, -0.03, 0.02, 'panneau');
+  pnl.rotation.x = -0.35;
+  pipePath(opt, mat.greyPlastic, [[0, 0.12, 0.14], [0.30, 0.08, 0.55]], 0.018, 'pompe');
+  opt.userData.part = 'pompe';
+  gWater.add(opt);
+}
+
+/* =====================================================================
+   16. Le trajet de l'eau : fûts -> vanne -> filtre -> 32 mm -> robinets
+   ===================================================================== */
+const V = (x, y, z) => [x, y, z];
+// descente du fût puis traversée du mur nord
+pipePath(gWater, mat.blackPipe, [V(0.98, 2.62, -2.35), V(0.98, 2.50, -2.35), V(0.98, 2.50, -0.05)], 0.016, 'tuyau 32');
+// vanne générale
+{
+  const vg = new THREE.Group();
+  vg.position.set(1.20, 2.50, 0.12);
+  vg.rotation.y = 0;
+  const body = cyl(vg, mat.brass, 0.028, 0.10, 0, 0, 0, 'x', 'vanne');
+  const lever = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.10, 0.05), mat.red);
+  lever.position.set(0, 0.06, 0.02);
+  lever.userData.part = 'vanne';
+  vg.add(lever);
+  vg.userData.part = 'vanne';
+  gWater.add(vg);
+}
+// filtre
+{
+  const f = new THREE.Group();
+  f.position.set(1.56, 2.50, 0.12);
+  f.rotation.y = 0;
+  cyl(f, mat.brass, 0.034, 0.09, 0, 0, 0, 'x', 'filtre');
+  const bowl = cyl(f, mat.glass, 0.030, 0.10, 0, -0.07, 0, 'y', 'filtre');
+  cyl(f, mat.steel, 0.012, 0.06, 0, -0.14, 0, 'y', 'filtre');
+  f.userData.part = 'filtre';
+  gWater.add(f);
+}
+// nourrice principale : est le long du mur nord, puis sud à x = 4,30
+const MANIFOLD_X = 4.30;
+const MAIN_Y = 2.50;
+pipePath(gWater, mat.blackPipe, [
+  V(0.98, MAIN_Y, 0.12), V(MANIFOLD_X, MAIN_Y, 0.12),
+  V(MANIFOLD_X, MAIN_Y, 4.44)
+], 0.016, 'tuyau 32');
+// colliers de fixation
+for (let x = 1.4; x < 4.2; x += 0.7) {
+  const c = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.006, 6, 12), mat.steel);
+  c.position.set(x, MAIN_Y, 0.12); c.rotation.y = Math.PI / 2;
+  c.userData.part = 'tuyau 32';
+  gWater.add(c);
+}
+
+/* ---- robinets, tuyaux percés, gouttières, descentes ---- */
+const tapState = new Array(12).fill(false);
+const tapObjects = [];
+const gutterPaths = [];
+const waterPaths = [];
+
+rowMeta.forEach((rm, ri) => {
+  const zc = (rm.z0 + rm.z1) / 2;
+  const gutterZ = rm.front + 0.045 * rm.frontSign;
+  const riserZ = rm.front + 0.13 * rm.frontSign;
+
+  // nourrice -> descente
+  pipePath(gWater, mat.blackPipe, [V(4.00, MAIN_Y, riserZ), V(4.00, 0.62, riserZ)], 0.016, 'tuyau 32');
+
+  LEVELS.forEach((lvl, li) => {
+    const y = lvl + 0.20;
+    // robinet
+    const t = new THREE.Group();
+    t.position.set(4.00, y, riserZ);
+    t.rotation.y = Math.PI / 2;
+    const body = cyl(t, mat.brass, 0.026, 0.085, 0, 0, 0, 'x', 'robinet');
+    const nut = cyl(t, mat.brass, 0.020, 0.02, 0.055, 0, 0, 'x', 'robinet');
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.075, 0.022), mat.red);
+    handle.castShadow = false;
+    handle.position.set(0.06, 0.045, 0);
+    handle.userData.part = 'robinet';
+    t.add(handle);
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.userData.part = 'robinet';
+    t.add(hit);
+    const idx = ri * 3 + li;
+    hit.userData.tap = idx; handle.userData.tap = idx; body.userData.tap = idx;
+    t.userData.part = 'robinet';
+    gWater.add(t);
+    tapObjects.push({ idx, group: t, handle, body, y, ri, li });
+
+    // tuyau percé de 20 mm, 20 cm au-dessus du bac, alimenté par son milieu
+    pipePath(gWater, mat.blackPipe, [V(4.00, y, riserZ), V(4.00, y, zc)], 0.012, 'tuyau percé');
+    const perf = cyl(gWater, mat.blackPipe, 0.011, 6.00, 4.00, y, zc, 'x', 'tuyau percé', 10);
+    // bouchons démontables aux deux bouts
+    cyl(gWater, mat.greyPlastic, 0.016, 0.045, 1.02, y, zc, 'x', 'tuyau percé', 10);
+    cyl(gWater, mat.greyPlastic, 0.016, 0.045, 6.98, y, zc, 'x', 'tuyau percé', 10);
+
+    // gouttière de 75 mm sous la fente
+    const gutGeo = new THREE.CylinderGeometry(0.0375, 0.0375, 6.20, 14, 1, true, 0, Math.PI);
+    gutGeo.rotateZ(-Math.PI / 2);
+    const gut = new THREE.Mesh(gutGeo, mat.greyPlasticDS);
+    gut.position.set(4.06, lvl - 0.05, gutterZ);
+    gut.castShadow = true; gut.receiveShadow = true; gut.userData.part = 'gouttière';
+    gWater.add(gut);
+    // demi-fond de gouttière
+    const gutB = new THREE.Mesh(new THREE.BoxGeometry(6.20, 0.008, 0.075), mat.greyPlastic);
+    gutB.position.set(4.06, lvl - 0.088, gutterZ); gutB.userData.part = 'gouttière';
+    gWater.add(gutB);
+    // colliers de gouttière
+    for (const x of [1.4, 4.0, 6.6]) {
+      const c = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.006, 5, 10, Math.PI), mat.steel);
+      c.position.set(x, lvl - 0.05, gutterZ);
+      c.rotation.set(Math.PI / 2, 0, 0);
+      c.userData.part = 'gouttière';
+      gWater.add(c);
+    }
+    gutterPaths.push({ ri, li, lvl, gutterZ, y: lvl - 0.05 });
+    // trajet complet de la goutte pour ce niveau
+    waterPaths.push({
+      ri, li, tap: ri * 3 + li,
+      pts: [
+        [4.00, y, zc], [2.10, y, zc], [2.10, lvl + 0.045, zc], [2.10, lvl + 0.030, rm.front],
+        [2.10, lvl + 0.020, rm.front + 0.02 * rm.frontSign], [2.10, lvl - 0.045, gutterZ],
+        [7.16, lvl - 0.055, gutterZ], [7.19, 0.14, gutterZ], [7.32, 0.14, gutterZ],
+        [7.32, 0.115, 4.545], [9.45, 0.10, 4.545], [9.45, 0.02, 4.35], [9.62, 0.0, 4.32]
+      ]
+    });
+  });
+
+  // descente 75 mm de la rangée
+  pipePath(gWater, mat.greyPlastic, [
+    V(7.19, 1.58, gutterZ), V(7.19, 0.14, gutterZ), V(7.32, 0.14, gutterZ)
+  ], 0.0375, 'descente', 10);
+  // raccords des gouttières vers la descente
+  LEVELS.forEach(lvl => {
+    pipePath(gWater, mat.greyPlastic, [
+      V(7.16, lvl - 0.055, gutterZ), V(7.16, lvl - 0.16, gutterZ), V(7.19, lvl - 0.16, gutterZ)
+    ], 0.030, 'gouttière', 8);
+  });
+});
+
+// collecteur au sol puis sortie vers la fosse
+pipePath(gWater, mat.greyPlastic, [
+  V(7.32, 0.14, 0.545), V(7.32, 0.14, 4.545), V(9.45, 0.10, 4.545), V(9.45, 0.02, 4.35)
+], 0.0375, 'descente', 10);
+// colliers au sol
+for (const z of [1.2, 2.4, 3.6]) {
+  const c = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.007, 6, 12), mat.steel);
+  c.position.set(7.32, 0.11, z); c.rotation.x = Math.PI / 2;
+  c.userData.part = 'descente'; gWater.add(c);
+}
+// fosse de gravier dehors, près de l'arbre
+{
+  const px = 9.62, pz = 4.32;
+  slab(gWater, mat.gravel, px - 0.65, px + 0.65, -0.30, -0.02, pz - 0.65, pz + 0.65, 'fosse');
+  for (const [dx, dz, w, d] of [[-0.68, 0, 0.10, 1.40], [0.68, 0, 0.10, 1.40], [0, -0.68, 1.40, 0.10], [0, 0.68, 1.40, 0.10]]) {
+    slab(gWater, mat.concreteRaw, px + dx - w / 2, px + dx + w / 2, -0.02, 0.08, pz + dz - d / 2, pz + dz + d / 2, 'fosse');
+  }
+  // arbre
+  const tr = new THREE.Group();
+  tr.position.set(10.85, 0, 3.30);
+  cyl(tr, mat.wood, 0.10, 2.10, 0, 1.05, 0, 'y', 'arbre');
+  for (const [dx, dy, dz, r] of [[0, 2.35, 0, 0.85], [0.55, 2.05, 0.25, 0.55], [-0.5, 2.10, -0.2, 0.5], [0.1, 2.75, 0.3, 0.45]]) {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mat.palm);
+    f.position.set(dx, dy, dz); f.scale.y = 0.62; f.castShadow = true; f.userData.part = 'arbre';
+    tr.add(f);
+  }
+  tr.userData.part = 'arbre';
+  gWater.add(tr);
+}
+
+/* ---- étiquettes des 12 robinets ---- */
+function labelSprite(text) {
+  const c = cvs(128, 128), ctx = c.getContext('2d');
+  ctx.fillStyle = '#f2ead9'; ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = '#3a2f20'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, 120, 120);
+  ctx.fillStyle = '#2a2318'; ctx.font = 'bold 74px system-ui,Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, 64, 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t }));
+  sp.scale.set(0.085, 0.085, 1);
+  return sp;
+}
+tapObjects.forEach(t => {
+  const sp = labelSprite(String(t.idx + 1));
+  sp.position.set(3.93, t.y + 0.115, t.group.position.z + 0.07 * rowMeta[t.ri].frontSign);
+  sp.userData.part = 'robinet';
+  gWater.add(sp);
+});
+
+/* ---- gouttes animées (InstancedMesh) ---- */
+const DROPS = 260;
+const dropGeo = new THREE.SphereGeometry(0.0105, 6, 5);
+const dropInst = new THREE.InstancedMesh(dropGeo, mat.water, DROPS);
+dropInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+dropInst.frustumCulled = false;
+gWater.add(dropInst);
+
+function prepPath(pts) {
+  const v = pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+  const segs = [];
+  let total = 0;
+  for (let i = 0; i < v.length - 1; i++) {
+    const a = v[i], b = v[i + 1];
+    const len = a.distanceTo(b);
+    const vert = Math.abs(b.y - a.y) > Math.max(0.02, len * 0.6);
+    const w = len * (vert ? 1.0 : 2.6);      // l'eau descend vite, glisse lentement
+    segs.push({ a, b, len, w, start: total });
+    total += w;
+  }
+  return { segs, total, v };
+}
+function posOnPath(path, u) {
+  const d = ((u % 1) + 1) % 1 * path.total;
+  for (const s of path.segs) {
+    if (d >= s.start && d <= s.start + s.w) {
+      const k = s.w > 0 ? (d - s.start) / s.w : 0;
+      return new THREE.Vector3().lerpVectors(s.a, s.b, k);
+    }
+  }
+  return path.v[path.v.length - 1].clone();
+}
+const prepared = waterPaths.map(p => ({ ...p, path: prepPath(p.pts) }));
+const drops = [];
+for (let i = 0; i < DROPS; i++) {
+  const p = prepared[i % prepared.length];
+  drops.push({ p, u: Math.random(), speed: 0.12 + Math.random() * 0.06 });
+}
+const _m4b = new THREE.Matrix4(), _v0 = new THREE.Vector3(), _sc0 = new THREE.Vector3();
+function updateDrops(dt) {
+  const openPaths = prepared.filter(p => tapState[p.tap]);
+  if (!openPaths.length) {
+    for (let i = 0; i < DROPS; i++) {
+      _m4b.compose(_v0.set(0, -50, 0), new THREE.Quaternion(), _sc0.set(0.001, 0.001, 0.001));
+      dropInst.setMatrixAt(i, _m4b);
+    }
+    dropInst.instanceMatrix.needsUpdate = true;
+    return;
+  }
+  for (let i = 0; i < DROPS; i++) {
+    const d = drops[i];
+    if (!tapState[d.p.tap]) { d.p = openPaths[(Math.random() * openPaths.length) | 0]; d.u = Math.random(); }
+    const open = tapState[d.p.tap];
+    if (!open) {
+      _m4b.compose(_v0.set(0, -50, 0), new THREE.Quaternion(), _sc0.set(0.001, 0.001, 0.001));
+      dropInst.setMatrixAt(i, _m4b);
+      continue;
+    }
+    d.u += dt * d.speed;
+    if (d.u > 1) { d.u -= 1; d.p = openPaths[(Math.random() * openPaths.length) | 0]; }
+    const pos = posOnPath(d.p.path, d.u);
+    const sc = d.u > 0.97 ? 0.4 : 1;
+    _m4b.compose(pos, new THREE.Quaternion(), _sc0.set(sc, sc * 1.9, sc));
+    dropInst.setMatrixAt(i, _m4b);
+  }
+  dropInst.instanceMatrix.needsUpdate = true;
+}
+
+/* =====================================================================
+   17. Air et sable : entrée d'air, toiles de jute, ventilateurs, brise-vent
+   ===================================================================== */
+// grille inox (texture)
+function texMesh() {
+  const s = 128, c = cvs(s, s), ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, s, s);
+  ctx.strokeStyle = 'rgba(205,210,215,.95)'; ctx.lineWidth = 2;
+  for (let i = 0; i <= s; i += 8) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(s, i); ctx.stroke();
+  }
+  return c;
+}
+const matMesh = new THREE.MeshStandardMaterial({ map: T(texMesh(), 3, 3), transparent: true, roughness: .35, metalness: .8, side: THREE.DoubleSide });
+
+// --- entrée d'air dans le sas, à 2,00 m, à l'abri du vent dominant (sud)
+{
+  const x0 = -1.45, x1 = -0.85, y0 = 1.75, y1 = 2.25, z = 5.40;
+  // cadre
+  slab(gAir, mat.wood, x0 - 0.05, x1 + 0.05, y0 - 0.05, y0, 5.36, 5.46, 'entrée d\'air');
+  slab(gAir, mat.wood, x0 - 0.05, x1 + 0.05, y1, y1 + 0.05, 5.36, 5.46, 'entrée d\'air');
+  slab(gAir, mat.wood, x0 - 0.05, x0, y0, y1, 5.36, 5.46, 'entrée d\'air');
+  slab(gAir, mat.wood, x1, x1 + 0.05, y0, y1, 5.36, 5.46, 'entrée d\'air');
+  // lames inclinées
+  for (let i = 0; i < 5; i++) {
+    const yy = y0 + 0.06 + i * 0.10;
+    const sl = slab(gAir, mat.steel, x0, x1, yy - 0.008, yy + 0.008, 5.42, 5.50, 'entrée d\'air');
+    sl.rotation.x = -0.55;
+  }
+  // moustiquaire inox
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.60, 0.50), matMesh);
+  mesh.position.set(-1.15, 2.00, 5.39);
+  mesh.userData.part = 'entrée d\'air';
+  gAir.add(mesh);
+  // bac à sable sous l'entrée (le sable tombe dans le sas)
+  slab(gAir, mat.concreteRaw, -1.52, -0.78, 0.00, 0.34, 4.52, 5.00, 'bac à sable');
+  slab(gAir, mat.sand, -1.48, -0.82, 0.30, 0.36, 4.56, 4.96, 'bac à sable');
+}
+
+// --- toiles de jute mouillées (1,50 x 1,80) de chaque côté de la porte
+const cloths = [];
+[[0.25, 1.75], [3.25, 4.75]].forEach(([z0, z1], i) => {
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.50, 1.80, 6, 6), mat.juteWet);
+  cloth.position.set(-0.415, 1.50, (z0 + z1) / 2);
+  cloth.rotation.y = Math.PI / 2;
+  // léger gondolement
+  const p = cloth.geometry.attributes.position;
+  for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin(p.getX(k) * 5.5) * 0.012);
+  cloth.geometry.computeVertexNormals();
+  cloth.castShadow = true; cloth.receiveShadow = true;
+  cloth.userData.part = 'toile de jute';
+  gAir.add(cloth);
+  cloths.push(cloth);
+  // tasseaux haut et bas
+  slab(gAir, mat.wood, -0.44, -0.38, 2.38, 2.44, z0, z1, 'toile de jute');
+  slab(gAir, mat.wood, -0.44, -0.38, 0.56, 0.62, z0, z1, 'toile de jute');
+  // gouttière en bas
+  const gg = new THREE.CylinderGeometry(0.022, 0.022, 1.56, 10, 1, true, 0, Math.PI);
+  gg.rotateX(-Math.PI / 2); gg.rotateY(Math.PI / 2);
+  const gut = new THREE.Mesh(gg, mat.greyPlasticDS);
+  gut.position.set(-0.50, 0.56, (z0 + z1) / 2);
+  gut.userData.part = 'toile de jute';
+  gAir.add(gut);
+});
+
+// --- alimentation goutte à goutte des toiles depuis les fûts
+pipePath(gAir, mat.blackPipe, [
+  V(0.98, 2.62, -2.35), V(0.98, 2.45, -2.35), V(-0.55, 2.45, -2.35), V(-0.55, 2.45, 2.45)
+], 0.010, 'alimentation jute');
+{
+  const v = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), mat.brass);
+  v.position.set(-0.55, 2.45, 0.15); v.userData.part = 'alimentation jute';
+  gAir.add(v);
+  for (const [z0, z1] of [[0.25, 1.75], [3.25, 4.75]]) {
+    cyl(gAir, mat.blackPipe, 0.008, 1.50, -0.55, 2.44, (z0 + z1) / 2, 'z', 'alimentation jute', 8);
+  }
+  pipePath(gAir, mat.blackPipe, [V(-0.55, 2.45, 2.45), V(-0.55, 2.45, 4.00)], 0.010, 'alimentation jute');
+}
+// gouttes sur les toiles
+const juteDrops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.006, 5, 4), mat.water, 40);
+juteDrops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+juteDrops.frustumCulled = false;
+gAir.add(juteDrops);
+const juteDropData = [];
+for (let i = 0; i < 40; i++) {
+  const clothIdx = i % 2;
+  const zc = clothIdx === 0 ? 1.00 : 4.00;
+  juteDropData.push({ x: -0.55, z: zc + (Math.random() - 0.5) * 1.3, y: 2.42, u: Math.random(), sp: 0.5 + Math.random() * 0.3 });
+}
+
+// --- trop-plein 40 mm vers l'extérieur
+pipePath(gAir, mat.greyPlastic, [
+  V(-0.50, 0.50, 0.30), V(-0.50, 0.46, 4.70), V(-0.62, 0.42, 5.20), V(-0.62, 0.30, 5.85), V(-0.62, 0.10, 6.30)
+], 0.020, 'trop-plein');
+
+// --- 4 ventilateurs 12 V de 40 cm sur le mur est
+const fans = [];
+const fanBladeGeo = new THREE.BoxGeometry(0.006, 0.165, 0.052);
+const matFanBlade = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: .45, metalness: .5, side: THREE.DoubleSide });
+fanZ.forEach((cz, i) => {
+  const grp = new THREE.Group();
+  grp.position.set(8.16, 2.05, cz);
+  grp.userData.part = 'ventilateur';
+  // manchette dans le mur
+  const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.46, 20, 1, true), mat.steel);
+  duct.rotation.z = Math.PI / 2;
+  duct.userData.part = 'ventilateur';
+  grp.add(duct);
+  // bride intérieure
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.022, 8, 20), mat.steelDark);
+  ring.rotation.y = Math.PI / 2;
+  ring.position.x = -0.22;
+  ring.userData.part = 'ventilateur';
+  grp.add(ring);
+  // hélice
+  const rotor = new THREE.Group();
+  rotor.position.x = 0.02;
+  for (let b = 0; b < 5; b++) {
+    const bl = new THREE.Mesh(fanBladeGeo, matFanBlade);
+    bl.rotation.x = (b / 5) * Math.PI * 2;
+    bl.position.set(0, Math.cos((b / 5) * Math.PI * 2) * 0.09, Math.sin((b / 5) * Math.PI * 2) * 0.09);
+    bl.rotation.y = 0.5;
+    bl.castShadow = true;
+    rotor.add(bl);
+  }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.06, 12), mat.steelDark);
+  hub.rotation.z = Math.PI / 2;
+  rotor.add(hub);
+  rotor.userData.part = 'ventilateur';
+  grp.add(rotor);
+  // capot extérieur
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.10, 0.50), mat.galva);
+  hood.position.set(0.30, 0.22, 0);
+  hood.castShadow = true; hood.userData.part = 'ventilateur';
+  grp.add(hood);
+  // volet manuel intérieur
+  const hinge = new THREE.Group();
+  hinge.position.set(-0.26, 0.20, 0);
+  const flap = new THREE.Mesh(new THREE.CircleGeometry(0.195, 18), mat.galva);
+  flap.position.set(0, -0.20, 0);
+  flap.userData.part = 'volet';
+  hinge.add(flap);
+  hinge.rotation.z = -1.9;    // ouvert
+  hinge.userData.part = 'volet';
+  grp.add(hinge);
+  const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.02), mat.steel);
+  hdl.position.set(-0.02, -0.40, 0);
+  hinge.add(hdl);
+  gAir.add(grp);
+  fans.push({ grp, rotor, hinge, i, z: cz, broken: false, speed: 0, target: 14 });
+});
+
+// --- 4 panneaux solaires, un par ventilateur, sans batterie
+const fanPanels = [];
+fanZ.forEach((cz, i) => {
+  const p = new THREE.Group();
+  p.position.set(8.62, 2.62, cz);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.42, 0.56), mat.solar);
+  plate.rotation.z = 0.42;
+  plate.castShadow = true; plate.userData.part = 'panneau solaire';
+  p.add(plate);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.44, 0.58), mat.steelDark);
+  back.rotation.z = 0.42;
+  back.position.x = -0.022;
+  p.add(back);
+  // support
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.03, 0.04), mat.steel);
+  arm.position.set(-0.15, -0.24, 0.18);
+  p.add(arm);
+  // fils
+  const wirePts = [
+    new THREE.Vector3(0, -0.24, 0), new THREE.Vector3(-0.18, -0.30, 0),
+    new THREE.Vector3(-0.30, -0.30, 0), new THREE.Vector3(-0.34, -0.12, 0)
+  ];
+  const wg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wirePts), 12, 0.006, 5, false);
+  const wm = new THREE.Mesh(wg, mat.wire);
+  wm.userData.part = 'panneau solaire';
+  p.add(wm);
+  p.userData.part = 'panneau solaire';
+  gAir.add(p);
+  fanPanels.push(p);
+});
+
+// --- brise-vent en palmes à 5 m de la pièce (côté nord, vent dominant)
+{
+  const z = -5.40;
+  for (let x = -3.20; x <= 9.20; x += 1.20) {
+    cyl(gAir, mat.wood, 0.035, 2.10, x, 1.02, z, 'y', 'brise-vent');
+  }
+  for (let x = -3.20; x < 9.20; x += 1.20) {
+    const pan = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.85), mat.palm);
+    pan.position.set(x + 0.60, 1.00, z + 0.01);
+    pan.castShadow = true; pan.receiveShadow = true;
+    pan.userData.part = 'brise-vent';
+    gAir.add(pan);
+  }
+  slab(gAir, mat.wood, -3.25, 9.25, 1.92, 1.96, z - 0.03, z + 0.03, 'brise-vent');
+}
+
+/* ---- tempête de sable : particules + ciel ---- */
+const sandCount = 2200;
+const sandGeo = new THREE.BufferGeometry();
+{
+  const pos = new Float32Array(sandCount * 3);
+  for (let i = 0; i < sandCount; i++) {
+    pos[i * 3] = rnd(-14, 16);
+    pos[i * 3 + 1] = rnd(0.05, 7);
+    pos[i * 3 + 2] = rnd(-12, 14);
+  }
+  sandGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+}
+const sandMat = new THREE.PointsMaterial({ color: 0xd9a86a, size: 0.055, transparent: true, opacity: 0, depthWrite: false, sizeAttenuation: true });
+const sandPoints = new THREE.Points(sandGeo, sandMat);
+sandPoints.frustumCulled = false;
+scene.add(sandPoints);
+
+/* =====================================================================
+   17 bis. Coin trempage et lavage des bacs (dans le sas) + récolte
+   ===================================================================== */
+{
+  // table de lavage
+  slab(gSas, mat.concreteRaw, -1.72, -0.92, 0.82, 0.88, 1.05, 1.65, 'table de lavage');
+  for (const [x, z] of [[-1.68, 1.10], [-0.96, 1.10], [-1.68, 1.60], [-0.96, 1.60]]) {
+    cyl(gSas, mat.steelDark, 0.018, 0.82, x, 0.41, z, 'y', 'table de lavage', 8);
+  }
+  // deux cuves de trempage
+  for (const [x, z] of [[-1.62, 2.55], [-1.62, 3.30]]) {
+    cyl(gSas, mat.greyPlastic, 0.22, 0.34, x, 0.17, z, 'y', 'cuve de trempage', 18);
+    const w = cyl(gSas, mat.water, 0.21, 0.26, x, 0.22, z, 'y', 'cuve de trempage', 18);
+    w.material = mat.waterDeep;
+  }
+  // tamis
+  cyl(gSas, mat.steel, 0.20, 0.04, -1.20, 0.90, 1.30, 'y', 'tamis', 18);
+  // arrosoir
+  const can = new THREE.Group();
+  can.position.set(-1.05, 0.16, 3.90);
+  cyl(can, mat.blue, 0.10, 0.26, 0, 0.13, 0, 'y', 'arrosoir', 12);
+  const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.010, 0.34, 8), mat.blue);
+  sp.position.set(0.14, 0.24, 0); sp.rotation.z = -0.9; sp.userData.part = 'arrosoir';
+  can.add(sp);
+  can.userData.part = 'arrosoir';
+  gSas.add(can);
+  // sacs de grain
+  for (const [x, z, r] of [[-0.70, 0.55, 0.2], [-0.78, 0.92, -0.1]]) {
+    const sac = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), mat.jute);
+    sac.scale.set(1, 0.72, 0.8);
+    sac.position.set(x, 0.14, z); sac.rotation.y = r;
+    sac.castShadow = true; sac.userData.part = 'sacs de grain';
+    gSas.add(sac);
+  }
+  // pile de bacs lavés
+  for (let i = 0; i < 5; i++) {
+    const b = new THREE.Mesh(binGeo, mat.whitePlastic);
+    b.position.set(-1.35, 0.05 + i * 0.045, 4.35);
+    b.rotation.y = 0.15 * i;
+    b.userData.part = 'bac';
+    gSas.add(b);
+  }
+  // caisse de récolte au bout de l'allée sud
+  const crate = new THREE.Group();
+  crate.position.set(7.55, 0, 3.85);
+  slab(crate, mat.wood, -0.30, 0.30, 0.02, 0.30, -0.22, 0.22, 'caisse de récolte');
+  for (let i = 0; i < 6; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.4), mat.cutGrass);
+    b.position.set(0, 0.30 + i * 0.055, 0);
+    b.userData.part = 'caisse de récolte';
+    crate.add(b);
+  }
+  crate.userData.part = 'caisse de récolte';
+  gSas.add(crate);
+}
+
+/* =====================================================================
+   18. Lumière saharienne
+   ===================================================================== */
+const hemi = new THREE.HemisphereLight(0xdceaf7, 0xc0a074, 1.12);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.95);
+sun.position.set(11, 15, 13);
+sun.castShadow = true;
+sun.shadow.mapSize.set(window.innerWidth < 820 ? 1024 : 2048, window.innerWidth < 820 ? 1024 : 2048);
+sun.shadow.camera.left = -13; sun.shadow.camera.right = 13;
+sun.shadow.camera.top = 13; sun.shadow.camera.bottom = -13;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 55;
+sun.shadow.bias = -0.0009;
+sun.shadow.normalBias = 0.02;
+sun.target.position.set(4, 1, 2.5);
+scene.add(sun, sun.target);
+const fill = new THREE.PointLight(0xffe9c4, 55, 15, 2);
+fill.position.set(3.6, 2.45, 2.6);
+scene.add(fill);
+const fill2 = new THREE.PointLight(0xfff2dc, 38, 11, 2);
+fill2.position.set(6.4, 2.30, 2.4);
+scene.add(fill2);
+const fill3 = new THREE.PointLight(0xffeacc, 34, 9, 2);
+fill3.position.set(1.2, 2.35, 2.6);
+scene.add(fill3);
+scene.background = new THREE.Color(0xa9c9e4);
+scene.fog = new THREE.Fog(0xcdbb9a, 42, 105);
+
+/* =====================================================================
+   19. Caméra : marche, orbite, suivi
+   ===================================================================== */
+const view = {
+  mode: 'walk',
+  x: 6.60, z: 3.90, y: 1.62,
+  yaw: -2.30, pitch: -0.06,
+  orbit: { az: 0.72, el: 0.42, dist: 15.5, tx: 4.0, ty: 1.1, tz: 2.5 },
+  target: null, lerp: 0
+};
+const keys = {};
+const joy = { x: 0, y: 0, active: false };
+
+function walkable(x, z) {
+  const inRoom = x > 0.28 && x < 7.72 && z > 0.28 && z < 4.72;
+  const inSas = x > -1.80 && x < -0.44 && z > 0.30 && z < 4.70;
+  const inDoor = x > -0.80 && x < 0.30 && z > 2.10 && z < 2.90;
+  if (!(inRoom || inSas || inDoor)) return false;
+  for (const r of ROWS) {
+    if (x > 0.86 && x < 7.14 && z > r.z0 - 0.14 && z < r.z1 + 0.14) return false;
+  }
+  for (const px of POST_X) if (Math.abs(x - px) < 0.20 && Math.abs(z - 2.5) < 0.20) return false;
+  // descentes et collecteur côté est
+  if (x > 7.10 && z < 4.62) return false;
+  return true;
+}
+function applyCamera(dt) {
+  if (view.mode === 'fixed') {
+    camera.position.copy(view.fixed.p);
+    camera.lookAt(view.fixed.t);
+    return;
+  }
+  if (view.mode === 'walk') {
+    let fx = 0, fz = 0;
+    if (keys['z'] || keys['w'] || keys['arrowup']) fz -= 1;
+    if (keys['s'] || keys['arrowdown']) fz += 1;
+    if (keys['q'] || keys['a'] || keys['arrowleft']) fx -= 1;
+    if (keys['d'] || keys['arrowright']) fx += 1;
+    fx += joy.x; fz += joy.y;
+    const len = Math.hypot(fx, fz);
+    if (len > 1) { fx /= len; fz /= len; }
+    if (len > 0.02) {
+      const sp = 2.1 * dt;
+      const sin = Math.sin(view.yaw), cos = Math.cos(view.yaw);
+      const dx = (fx * cos + fz * sin) * sp;
+      const dz = (-fx * sin + fz * cos) * sp;
+      if (walkable(view.x + dx, view.z)) view.x += dx;
+      if (walkable(view.x, view.z + dz)) view.z += dz;
+    }
+    camera.position.set(view.x, view.y, view.z);
+    const dir = new THREE.Vector3(
+      Math.sin(view.yaw) * Math.cos(view.pitch),
+      Math.sin(view.pitch),
+      Math.cos(view.yaw) * Math.cos(view.pitch)
+    );
+    camera.lookAt(camera.position.clone().add(dir));
+  } else if (view.mode === 'orbit') {
+    const o = view.orbit;
+    const cx = o.tx + Math.cos(o.az) * Math.cos(o.el) * o.dist;
+    const cy = o.ty + Math.sin(o.el) * o.dist;
+    const cz = o.tz + Math.sin(o.az) * Math.cos(o.el) * o.dist;
+    const k = view.lerp < 1 ? 0.12 : 1;
+    camera.position.lerp(new THREE.Vector3(cx, cy, cz), k);
+    view.lerp = Math.min(1, view.lerp + dt * 1.6);
+    camera.lookAt(o.tx, o.ty, o.tz);
+  }
+}
+function setWalkPose(x, z, yaw, pitch) {
+  view.mode = 'walk'; view.x = x; view.z = z; view.yaw = yaw;
+  if (pitch !== undefined) view.pitch = pitch;
+  view.lerp = 1;
+}
+function setOrbit(az, el, dist, tx, ty, tz, instant) {
+  view.mode = 'orbit';
+  Object.assign(view.orbit, { az, el, dist, tx, ty, tz });
+  if (instant) view.lerp = 1; else view.lerp = 0;
+}
+
+/* ---- souris / doigts ---- */
+const ptr = { down: false, id: -1, x: 0, y: 0, sx: 0, sy: 0, moved: 0, pinch: 0, t0: 0 };
+canvas.addEventListener('pointerdown', e => {
+  if (ptr.down) return;
+  ptr.down = true; ptr.id = e.pointerId; ptr.x = ptr.sx = e.clientX; ptr.y = ptr.sy = e.clientY;
+  ptr.moved = 0; ptr.t0 = performance.now();
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!ptr.down || e.pointerId !== ptr.id) return;
+  const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
+  ptr.x = e.clientX; ptr.y = e.clientY;
+  ptr.moved += Math.abs(dx) + Math.abs(dy);
+  if (view.mode === 'walk') {
+    view.yaw -= dx * 0.0038;
+    view.pitch = Math.max(-1.25, Math.min(1.15, view.pitch - dy * 0.0035));
+  } else if (view.mode === 'orbit') {
+    view.orbit.az -= dx * 0.006;
+    view.orbit.el = Math.max(0.05, Math.min(1.35, view.orbit.el + dy * 0.005));
+    view.lerp = 1;
+  }
+});
+canvas.addEventListener('pointerup', e => {
+  if (!ptr.down || e.pointerId !== ptr.id) return;
+  ptr.down = false;
+  if (ptr.moved < 10 && performance.now() - ptr.t0 < 600) handleTap(e.clientX, e.clientY);
+});
+canvas.addEventListener('pointercancel', () => { ptr.down = false; });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (view.mode === 'orbit') { view.orbit.dist = Math.max(6, Math.min(34, view.orbit.dist + e.deltaY * 0.012)); view.lerp = 1; }
+  else camera.fov = Math.max(38, Math.min(88, camera.fov + e.deltaY * 0.03)), camera.updateProjectionMatrix();
+}, { passive: false });
+// pincement à deux doigts
+let pinchD = 0;
+canvas.addEventListener('touchmove', e => {
+  if (e.touches.length === 2) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    if (pinchD) {
+      const k = d / pinchD;
+      if (view.mode === 'orbit') { view.orbit.dist = Math.max(6, Math.min(34, view.orbit.dist / k)); view.lerp = 1; }
+      else { camera.fov = Math.max(38, Math.min(88, camera.fov / k)); camera.updateProjectionMatrix(); }
+    }
+    pinchD = d;
+  }
+}, { passive: true });
+canvas.addEventListener('touchend', () => { pinchD = 0; });
+
+/* ---- clavier ---- */
+addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase())) e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+/* ---- joystick ---- */
+const joyEl = document.getElementById('joystick'), knob = joyEl.querySelector('.knob');
+let joyId = -1;
+function joyMove(e) {
+  const r = joyEl.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = e.clientX - cx, dy = e.clientY - cy;
+  const max = r.width * 0.34;
+  const d = Math.hypot(dx, dy);
+  if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  joy.x = dx / max; joy.y = dy / max;
+}
+joyEl.addEventListener('pointerdown', e => { joyId = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyMove(e); e.preventDefault(); });
+joyEl.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyMove(e); });
+joyEl.addEventListener('pointerup', () => { joyId = -1; joy.x = joy.y = 0; knob.style.transform = 'translate(0,0)'; });
+joyEl.addEventListener('pointercancel', () => { joyId = -1; joy.x = joy.y = 0; knob.style.transform = 'translate(0,0)'; });
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
+
+/* =====================================================================
+   20. Fiches des pièces (français + arabe)
+   ===================================================================== */
+const PARTS = {
+  'mur nord': { fr: 'Mur nord en banco', ar: 'الجدار الشمالي من الطين', dim: '8,40 × 0,40 × 2,80 m', role: 'Porte 4 fenêtres hautes de 0,60 × 0,30 et ferme le côté du vent dominant.', panne: 'Fissure en haut si la chaux extérieure est refaite avant que la terre soit sèche : l’eau entre, le banco gonfle.' },
+  'mur sud': { fr: 'Mur sud en banco', ar: 'الجدار الجنوبي من الطين', dim: '8,40 × 0,40 × 2,80 m', role: 'Le plus exposé au soleil : il emmagasine la chaleur du jour et la rend la nuit.', panne: 'Éclatement de l’enduit côté soleil, puis farinage : à gratter et rejointoyer chaque année.' },
+  'mur est': { fr: 'Mur est (sortie d’air)', ar: 'الجدار الشرقي (مخرج الهواء)', dim: '5,00 × 0,40 × 2,80 m', role: 'Percé de 4 ventilateurs et de 2 fenêtres hautes : l’air chaud et humide sort par là.', panne: 'Poussière collée sur les pales : le débit tombe de moitié en un mois sans nettoyage.' },
+  'mur ouest': { fr: 'Mur ouest (porte + toiles)', ar: 'الجدار الغربي (الباب والخيش)', dim: '5,00 × 0,40 × 2,80 m', role: 'Sépare le sas de la pièce : porte de 1,00 au milieu et une toile de jute mouillée de 1,50 × 1,80 de chaque côté.', panne: 'Toile qui sèche : l’air entre sec et chaud, la température monte de 4 à 5 °C.' },
+  'sas': { fr: 'Sas d’entrée', ar: 'الدهليز (ساس)', dim: '1,50 × 5,00 m', role: 'Deux portes jamais ouvertes ensemble : il arrête le sable et la chaleur avant la pièce.', panne: 'Sable accumulé au sol : il faut le vider chaque semaine, sinon il rentre à chaque passage.' },
+  'sol': { fr: 'Sol en ciment', ar: 'الأرضية الإسمنتية', dim: '8,00 × 5,00 m, pente 1 %', role: 'Pente de 1 % vers l’évacuation à l’ouest : l’eau de lavage part toute seule.', panne: 'Flache qui se creuse devant les étagères : l’eau stagne et le ciment s’effrite.' },
+  'toit': { fr: 'Premier toit (terre sur poutres)', ar: 'السقف الأول (طين على عوارض)', dim: '8,80 × 5,80 m, 0,10 d’épaisseur', role: 'Ferme la pièce et porte les piliers du second toit.', panne: 'Infiltration autour des piliers : la terre se ramollit et le plafond se tache.' },
+  'double toit': { fr: 'Second toit en tôle claire', ar: 'السقف الثاني من الصفيح الفاتح', dim: 'à 0,50 au-dessus, débord de 0,60', role: 'Le soleil frappe la tôle, l’air circule entre les deux toits et emporte la chaleur : 8 à 12 °C de moins dessous.', panne: 'Tôle qui touche le premier toit après un coup de vent : la ventilation s’arrête et la pièce chauffe.' },
+  'poteau': { fr: 'Poteau 0,15 × 0,15', ar: 'عمود خشبي 0,15 × 0,15', dim: '3 poteaux, à 1,00 / 4,00 / 7,00 m du mur ouest', role: 'Porte la poutre de 8,00 m qui tient le toit, au milieu de la pièce.', panne: 'Pied pourri par l’eau de lavage : à poser sur une semelle et à badigeonner d’huile.' },
+  'poutre': { fr: 'Poutre de 8,00 m', ar: 'العارضة الخشبية 8,00 م', dim: '0,15 × 0,20 × 8,00 m', role: 'Reprend les pannes du toit et les repose sur les trois poteaux.', panne: 'Flèche au milieu : si elle dépasse 2 cm, le toit se fissure au-dessus.' },
+  'fenêtre': { fr: 'Fenêtre vitrée fixe', ar: 'نافذة زجاجية ثابتة', dim: '0,60 × 0,30 m — 4 au nord, 2 à l’est', role: 'Lumière du jour sans ouvrir : le verre fixe empêche le sable d’entrer.', panne: 'Verre fêlé par le sable : à changer, sinon le vent rentre la poussière.' },
+  'porte': { fr: 'Porte', ar: 'الباب', dim: '1,00 × 2,10 m', role: 'Deux portes en série (extérieure puis intérieure) pour casser le vent et le sable.', panne: 'Bas de porte qui frotte après la pluie : le bois a gonflé, à raboter.' },
+  'étagère': { fr: 'Étagère', ar: 'الرفّ', dim: '6,00 × 0,50 m, 3 niveaux à 0,50 / 1,00 / 1,50 m', role: '4 rangées, 1,00 m libre à chaque bout, 2 allées de 1,40 m. Les plateaux sont inclinés vers l’allée.', panne: 'Montant qui rouille au pied : il faut le poser sur un patin ou le peindre.' },
+  'bac': { fr: 'Bac de culture', ar: 'صينية الزراعة', dim: '0,75 × 0,50 × 0,035 m — 96 bacs', role: 'Plastique blanc alimentaire, fentes côté allée, incliné de 1,5 cm : l’eau sort, les grains restent.', panne: 'Fente bouchée par les racines : l’eau déborde sur le bac du dessous.' },
+  'herbe': { fr: 'Herbe (orge, blé, maïs)', ar: 'العشب (شعير، قمح، ذرة)', dim: '3, 8 puis 15 cm selon le jour', role: 'Récoltée au 6e jour : 16 bacs récoltés et 16 semés chaque jour.', panne: 'Moisissure blanche au pied : trop d’eau, pas assez d’air — baisser l’arrosage et ouvrir les volets.' },
+  'graines': { fr: 'Graines gonflées', ar: 'الحبوب المنقوعة', dim: 'trempage 12 à 24 h dans le sas', role: 'Le trempage réveille la graine : elle germe en 24 h au lieu de 4 jours.', panne: 'Graines qui fermentent : eau trop chaude ou trempage de plus de 24 h.' },
+  'racines': { fr: 'Tapis de racines', ar: 'فراش الجذور', dim: '2 à 4 cm d’épaisseur', role: 'Les racines blanches tiennent le gâteau de graines et gardent l’humidité.', panne: 'Racines brunes : eau stagnante, la pente du bac est trop faible.' },
+  'réserve': { fr: 'Réserve de 1 000 L', ar: 'خزان الماء 1000 لتر', dim: '1,20 × 1,00 × 0,95 m', role: 'Au sol, dehors, à l’ombre et couverte : l’eau reste fraîche et sans algues.', panne: 'Couvercle ouvert : moustiques et algues vertes en trois jours.' },
+  'fûts': { fr: 'Deux fûts de 200 L', ar: 'برميلان 200 لتر', dim: 'fond à 2,60 m du sol', role: 'Plus hauts que tous les bacs : la pression suffit, aucune pompe pour arroser.', panne: 'Joint de la liaison qui fuit : on perd la pression et le haut des rangées n’est plus arrosé.' },
+  'pompe': { fr: 'Pompe à main', ar: 'المضخة اليدوية', dim: 'course 0,35 m', role: 'Remonte l’eau de la réserve vers les fûts : 15 minutes pour remplir les 400 L.', panne: 'Clapet sec : amorcer avec un demi-litre d’eau avant de pomper.' },
+  'vanne': { fr: 'Vanne générale', ar: 'الصمام العام', dim: '32 mm, quart de tour', role: 'Coupe toute l’eau de la pièce en un geste, avant le filtre.', panne: 'Qui fuit au presse-étoupe : resserrer d’un huitième de tour, pas plus.' },
+  'filtre': { fr: 'Filtre à tamis', ar: 'المرشّح', dim: '32 mm, tamis 120 µm', role: 'Arrête le sable et les algues avant les 12 robinets : sinon les trous de 1 mm se bouchent.', panne: 'Tamisé colmaté : débit divisé par trois, nettoyer toutes les deux semaines.' },
+  'tuyau 32': { fr: 'Tuyau noir de 32 mm', ar: 'أنبوب أسود 32 مم', dim: '32 mm, noir, résistant UV', role: 'Le grand trajet : fûts → vanne → filtre → nourrice au plafond.', panne: 'Bulles d’air après une vidange : rouvrir doucement la vanne pour chasser l’air.' },
+  'tuyau percé': { fr: 'Tuyau percé de 20 mm', ar: 'أنبوب مثقوب 20 مم', dim: '6,00 m, à 20 cm au-dessus du bac', role: 'Alimenté par son milieu pour répartir l’eau également sur les 8 bacs. Bouchon démontable à chaque bout pour le curer.', panne: 'Trous bouchés par le calcaire : percer à l’aiguille ou remplacer le tuyau.' },
+  'robinet': { fr: 'Robinet de niveau', ar: 'صنبور المستوى', dim: '12 robinets : 1 par niveau et par rangée', role: 'Ouvre l’eau d’un seul niveau à la fois : on arrose rangée par rangée, sans noyer.', panne: 'Joint qui goutte en position fermée : changer le joint, un robinet qui fuit vide les fûts en une nuit.' },
+  'gouttière': { fr: 'Gouttière de 75 mm', ar: 'مزراب 75 مم', dim: '75 mm sous la fente, 6,20 m', role: 'Reçoit l’eau qui sort des bacs et la mène vers la descente.', panne: 'Feuilles et racines qui la bouchent : l’eau déborde sur le sol et l’allée devient glissante.' },
+  'descente': { fr: 'Descente et collecteur de 75 mm', ar: 'أنبوب نزول 75 مم', dim: '75 mm, pente 1 %', role: 'Descend l’eau des gouttières puis la sort de la pièce vers la fosse.', panne: 'Joint sorti : l’eau coule sur le sol au lieu de partir dehors.' },
+  'fosse': { fr: 'Fosse de gravier', ar: 'حفرة الحصى', dim: '1,30 × 1,30 × 0,30 m', role: 'Dehors près de l’arbre : le gravier filtre l’eau et la rend au sol sans flaque.', panne: 'Colmatée par la vase : gratter les 5 premiers centimètres une fois par an.' },
+  'toile de jute': { fr: 'Toile de jute mouillée', ar: 'قماش الخيش المبلل', dim: '1,50 × 1,80 m (2 toiles)', role: 'L’air traverse le jute humide : il entre plus frais et plus humide, la température baisse de 5 à 7 °C.', panne: 'Toile sèche ou entartrée : elle ne refroidit plus, il faut la laver et vérifier le goutte-à-goutte.' },
+  'alimentation jute': { fr: 'Alimentation des toiles', ar: 'تغذية الخيش بالماء', dim: 'tuyau 10 mm, goutte à goutte', role: 'Une petite dérivation des fûts garde les toiles humides en continu.', panne: 'Trou bouché : la toile sèche en une heure de vent.' },
+  'trop-plein': { fr: 'Trop-plein de 40 mm', ar: 'مفيض 40 مم', dim: '40 mm vers l’extérieur', role: 'Évacue l’eau en trop des toiles vers l’extérieur, jamais dans la pièce.', panne: 'Bouché : l’eau déborde dans le sas.' },
+  'entrée d\'air': { fr: 'Entrée d’air', ar: 'مدخل الهواء', dim: '0,60 × 0,50 m, à 2,00 m de haut', role: 'Grille à lames + moustiquaire inox, à l’abri du vent dominant : le sable tombe dans le sas.', panne: 'Moustiquaire percée : le sable rentre directement dans la pièce.' },
+  'bac à sable': { fr: 'Bac à sable du sas', ar: 'حوض الرمل في الدهليز', dim: '0,74 × 0,48 m', role: 'Reçoit le sable qui tombe de l’entrée d’air : on le vide à la pelle.', panne: 'Plein : le sable repasse par-dessus et entre dans la pièce.' },
+  'ventilateur': { fr: 'Ventilateur 12 V de 40 cm', ar: 'مروحة 12 فولت 40 سم', dim: '4 ventilateurs, 40 cm', role: 'Chacun sur son propre panneau solaire, sans batterie : si un tombe, les trois autres continuent.', panne: 'Pales couvertes de poussière : débit divisé par deux, nettoyer tous les mois.' },
+  'volet': { fr: 'Volet manuel', ar: 'مصراع يدوي', dim: '40 cm, fermeture de l’intérieur', role: 'Fermé pendant la tempête de sable, ouvert le jour : on règle le débit à la main.', panne: 'Charnière grippée par le sable : un peu d’huile, sinon le volet reste bloqué ouvert.' },
+  'panneau solaire': { fr: 'Panneau solaire du ventilateur', ar: 'لوح شمسي للمروحة', dim: '0,55 × 0,42 m, un par ventilateur', role: 'Branché directement sur son ventilateur, sans batterie : il tourne quand il y a du soleil.', panne: 'Poussière sur le verre : la production tombe de 30 %, un coup de chiffon par semaine.' },
+  'brise-vent': { fr: 'Brise-vent en palmes', ar: 'حاجز الريح من السعف', dim: '2,00 m de haut, à 5 m de la pièce', role: 'Casse le vent de sable avant qu’il n’atteigne les murs et les panneaux.', panne: 'Palmes arrachées : à refixer après chaque grand vent.' },
+  'arbre': { fr: 'Arbre près de la fosse', ar: 'شجرة قرب الحفرة', dim: '2,5 m', role: 'Ombrage la fosse et boit l’eau filtrée : il marque le point de rejet.', panne: 'Racines dans le tuyau de 75 mm : poser un regard ou dévier la sortie.' },
+  'ombrière': { fr: 'Ombrière de la réserve', ar: 'مظلة الخزان', dim: '2,50 × 2,30 m', role: 'Garde l’eau de la cuve à l’ombre : 10 °C de moins, moins d’algues.', panne: 'Palmes manquantes : l’eau chauffe et verdit.' },
+  'terrain': { fr: 'Terrain sableux', ar: 'أرض رملية', dim: '—', role: 'Sol de sable : il faut drainer autour des murs, sinon l’eau de pluie les ronge par la base.', panne: 'Flaque au pied des murs après la pluie : monter un trottoir de 10 cm.' },
+  'tracé': { fr: 'Tracé du chantier', ar: 'تخطيط الورشة', dim: '8,00 × 5,00 m intérieur', role: 'Piquets et cordeau : tout part de ce rectangle.', panne: 'Diagonales inégales : les murs ne sont pas d’équerre et les étagères ne rentrent pas.' },
+  'évacuation': { fr: 'Évacuation du sol', ar: 'مصرف الأرضية', dim: 'grille 0,25 × 1,90 m', role: 'Point bas du sol, à l’ouest : l’eau de lavage y part et sort par un tuyau de 32 mm.', panne: 'Grille pleine de déchets végétaux : l’eau monte et stagne dans l’allée.' }
+};
+
+/* =====================================================================
+   21. Fiche d'information (interaction 9)
+   ===================================================================== */
+const sheet = document.getElementById('sheet');
+function openSheet(key) {
+  const p = PARTS[key];
+  if (!p) return;
+  document.getElementById('shTitle').textContent = p.fr;
+  document.getElementById('shAr').textContent = p.ar;
+  document.getElementById('shGrid').innerHTML =
+    `<div><span>Taille</span>${p.dim}</div>
+     <div><span>Rôle</span>${p.role}</div>
+     <div class="panne"><span>Panne la plus courante</span>${p.panne}</div>`;
+  sheet.classList.add('open');
+}
+document.getElementById('sheetClose').onclick = () => sheet.classList.remove('open');
+
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+function handleTap(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  ndc.x = ((cx - r.left) / r.width) * 2 - 1;
+  ndc.y = -((cy - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ndc, camera);
+  const targets = [];
+  scene.traverse(o => { if (o.visible && (o.isMesh || o.isInstancedMesh) && o.userData.part) targets.push(o); });
+  const hits = ray.intersectObjects(targets, false);
+  if (!hits.length) { sheet.classList.remove('open'); return; }
+  const h = hits[0];
+  const obj = h.object;
+  if (obj.userData.tap !== undefined) { toggleTap(obj.userData.tap); return; }
+  const part = obj.userData.part;
+  openSheet(part);
+}
+function toggleTap(idx) {
+  const wasOpen = tapState[idx];
+  tapState.fill(false);
+  tapState[idx] = !wasOpen;
+  tapObjects.forEach(t => {
+    t.handle.rotation.z = tapState[t.idx] ? -1.1 : 0;
+  });
+  const rowName = ['nord', 'centre-nord', 'centre-sud', 'sud'][Math.floor(idx / 3)];
+  const lvlName = ['bas', 'moyen', 'haut'][idx % 3];
+  toast(tapState[idx]
+    ? `Robinet ${idx + 1} ouvert — rangée ${rowName}, niveau ${lvlName}. Les autres sont fermés : l’eau ne coule que dans ce niveau.`
+    : `Robinet ${idx + 1} fermé.`);
+}
+let toastTimer = null;
+function toast(msg, ms = 4200, sticky = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  if (!sticky) toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+/* =====================================================================
+   22. États : coupe, eau, tempête, panne, construction
+   ===================================================================== */
+let cutaway = false, storm = false, follow = null, buildMode = false, buildStep = 1;
+
+function applyVisibility() {
+  const step = buildMode ? buildStep : 99;
+  for (const k in G) {
+    const g = G[k];
+    g.visible = (g.userData.minStep || 1) <= step;
+  }
+  if (cutaway) { gRoof1.visible = false; gRoof2.visible = false; gWS.visible = false; }
+}
+applyVisibility();
+
+const actBtns = {};
+document.querySelectorAll('.act').forEach(b => { actBtns[b.dataset.act] = b; });
+function setAct(name, on) { actBtns[name] && actBtns[name].classList.toggle('on', on); }
+
+/* ---------- 2. vue en coupe ---------- */
+function toggleCut() {
+  cutaway = !cutaway;
+  setAct('cut', cutaway);
+  applyVisibility();
+  if (cutaway) {
+    setOrbit(0.95, 0.62, 15.0, 4.0, 1.0, 2.5);
+    toast('Vue en coupe : le double toit, le premier toit et le mur sud sont enlevés.');
+  } else {
+    setWalkPose(1.35, 3.85, 1.52, -0.03);
+  }
+}
+
+/* ---------- 3. les robinets ---------- */
+tapObjects.forEach(t => { t.handle.rotation.z = 0; });
+
+/* ---------- 4. suivre l'eau ---------- */
+const FOLLOW = {
+  pts: [
+    [0.98, 2.62, -2.35], [0.98, 2.50, -2.35], [0.98, 2.50, 0.12], [1.20, 2.50, 0.12],
+    [1.56, 2.50, 0.12], [4.30, 2.50, 0.12], [4.30, 2.50, 0.63], [4.00, 2.50, 0.63],
+    [4.00, 0.70, 0.63], [4.00, 0.70, 0.25], [2.10, 0.70, 0.25], [2.10, 0.545, 0.25],
+    [2.10, 0.530, 0.50], [2.10, 0.505, 0.53], [2.10, 0.450, 0.545], [7.16, 0.440, 0.545],
+    [7.19, 0.140, 0.545], [7.32, 0.140, 0.545], [7.32, 0.115, 4.545], [9.45, 0.100, 4.545],
+    [9.45, 0.020, 4.35], [9.62, 0.000, 4.32]
+  ],
+  caps: [
+    [0, 2, 'Les deux fûts de 200 L : fond à 2,60 m, plus haut que tous les bacs.'],
+    [2, 4, 'La vanne générale, puis le filtre à tamis.'],
+    [4, 6, 'Le tuyau noir de 32 mm court au plafond jusqu’au milieu de la rangée.'],
+    [6, 8, 'Le robinet du niveau ouvre l’eau de ce niveau-là seulement.'],
+    [8, 10, 'Le tuyau percé de 20 mm, alimenté par son milieu, laisse tomber les gouttes.'],
+    [10, 12, 'L’eau glisse dans le bac incliné de 1,5 cm.'],
+    [12, 14, 'Elle sort par les fentes, côté allée.'],
+    [14, 16, 'Elle tombe dans la gouttière de 75 mm.'],
+    [16, 18, 'Puis la descente et le collecteur de 75 mm.'],
+    [18, 22, 'Enfin la fosse de gravier, dehors, près de l’arbre.']
+  ]
+};
+const followMarker = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), new THREE.MeshStandardMaterial({ color: 0x63d2ff, emissive: 0x2b8fbb, emissiveIntensity: 1.4, roughness: .2 }));
+followMarker.visible = false;
+scene.add(followMarker);
+let followU = 0, followSpeed = 0.055, lastCap = -1;
+
+function startFollow() {
+  if (follow) { stopFollow(); return; }
+  tapState.fill(false); tapState[0] = true;
+  tapObjects.forEach(t => t.handle.rotation.z = tapState[t.idx] ? -1.1 : 0);
+  follow = { u: 0 };
+  followMarker.visible = true;
+  view.mode = 'follow'; view.lerp = 1;
+  const p0 = FOLLOW.pts[0];
+  camera.position.set(p0[0] + 1.4, p0[1] + 0.8, p0[2] + 2.0);
+  setAct('water', true);
+  lastCap = -1;
+  toast('Suivez la goutte : des fûts jusqu’à la fosse de gravier.', 6000, true);
+}
+function stopFollow() {
+  follow = null;
+  followMarker.visible = false;
+  setAct('water', false);
+  document.getElementById('toast').classList.remove('show');
+  setWalkPose(1.35, 3.85, 1.52, -0.03);
+}
+function updateFollow(dt) {
+  if (!follow) return;
+  follow.u += dt * followSpeed;
+  if (follow.u > 1) { follow.u = 1; }
+  const n = FOLLOW.pts.length - 1;
+  const f = follow.u * n;
+  const i = Math.min(n - 1, Math.floor(f));
+  const k = f - i;
+  const a = FOLLOW.pts[i], b = FOLLOW.pts[i + 1];
+  const p = new THREE.Vector3(
+    a[0] + (b[0] - a[0]) * k,
+    a[1] + (b[1] - a[1]) * k,
+    a[2] + (b[2] - a[2]) * k
+  );
+  followMarker.position.copy(p);
+  const dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+  const back = dir.clone().multiplyScalar(-1.9);
+  back.y += 0.75;
+  back.x += 0.6;
+  const camPos = p.clone().add(back);
+  const look = p.clone().add(dir.clone().multiplyScalar(0.4));
+  camera.position.lerp(camPos, Math.min(1, dt * 4.5));
+  camera.lookAt(look);
+  for (let c = 0; c < FOLLOW.caps.length; c++) {
+    const [s, e, txt] = FOLLOW.caps[c];
+    if (follow.u * n >= s && follow.u * n < e && lastCap !== c) {
+      lastCap = c;
+      toast(txt, 8000, true);
+    }
+  }
+  if (follow.u >= 1) { setTimeout(stopFollow, 1500); }
+}
+
+/* ---------- 6. tempête de sable ---------- */
+let stormT = 0;
+function toggleStorm() {
+  storm = !storm;
+  stormT = storm ? 1 : 0;
+  setAct('storm', storm);
+  if (storm) {
+    toast('Tempête de sable : fermez les volets, coupez les ventilateurs, ne rentrez pas par le sas.', 6000);
+    fans.forEach(f => { f.hinge.rotation.z = 0; });
+  } else {
+    toast('Le vent tombe. Rouvrez les volets et relancez les ventilateurs.');
+    fans.forEach(f => { if (!f.broken) f.hinge.rotation.z = -1.55; });
+  }
+}
+function updateStorm(dt) {
+  const target = storm ? 1 : 0;
+  stormT += (target - stormT) * Math.min(1, dt * 1.6);
+  sandMat.opacity = stormT * 0.8;
+  if (stormT > 0.01) {
+    const pos = sandGeo.attributes.position;
+    for (let i = 0; i < sandCount; i++) {
+      let x = pos.getX(i) + dt * (6 + stormT * 12);
+      let y = pos.getY(i) + Math.sin((x + i) * 0.7) * dt * 1.4;
+      let z = pos.getZ(i) + dt * 2.0;
+      if (x > 17) x = -14;
+      if (z > 14) z = -12;
+      if (y < 0.05) y = 6.5;
+      if (y > 7) y = 0.1;
+      pos.setXYZ(i, x, y, z);
+    }
+    pos.needsUpdate = true;
+  }
+  const sky = new THREE.Color(0xa9c9e4).lerp(new THREE.Color(0xc4793a), stormT);
+  scene.background = sky;
+  scene.fog.color.setHex(0xcdbb9a).lerp(new THREE.Color(0xb06b34), stormT);
+  scene.fog.near = 42 - 30 * stormT;
+  scene.fog.far = 105 - 55 * stormT;
+  sun.intensity = 1.95 - 1.25 * stormT;
+  hemi.intensity = 0.75 + 0.2 * stormT;
+}
+
+/* ---------- 7. panne ---------- */
+function toggleFail() {
+  const f = fans[1];
+  const on = !f.broken;
+  setAct('fail', on);
+  fans.forEach(x => { x.broken = false; x.target = 14; });
+  if (on) {
+    f.broken = true; f.target = 0;
+    openSheetRaw('Panne : ventilateur 2 arrêté',
+      'المروحة الثانية توقفت',
+      `<div><span>Ce qui se passe</span>Le ventilateur 2 s’arrête. Les trois autres continuent : chaque ventilateur a son propre panneau solaire, sans batterie, donc une panne n’entraîne pas les autres.</div>
+       <div><span>À faire à la main</span>1) Ouvrez le volet du ventilateur 2 et celui du 3 pour garder le courant d’air. 2) Ouvrez une fenêtre côté est. 3) Mouillez les deux toiles de jute à l’arrosoir matin et soir. 4) Vérifiez les deux fils du panneau 2 et le connecteur. 5) En attendant la réparation, aérez tôt le matin et tard le soir, quand l’air est le plus frais.</div>
+       <div class="panne"><span>Pourquoi c’est grave</span>Sans ventilation, l’air à 80 % d’humidité reste collé aux bacs : la moisissure blanche apparaît en 36 heures sur les bacs du 5e et 6e jour.</div>`);
+    toast('Panne : ventilateur 2 arrêté. La fiche explique quoi faire à la main.', 6000);
+  } else {
+    toast('Ventilateur 2 réparé : les quatre tournent.');
+    sheet.classList.remove('open');
+  }
+}
+function openSheetRaw(title, ar, html) {
+  document.getElementById('shTitle').textContent = title;
+  document.getElementById('shAr').textContent = ar;
+  document.getElementById('shGrid').innerHTML = html;
+  sheet.classList.add('open');
+}
+
+/* ---------- 8. construire en 12 étapes ---------- */
+const STEPS = [
+  { t: 'Implanter et tracer', d: 'Piquez quatre piquets aux angles, tendez le cordeau, vérifiez les diagonales. Le rectangle tracé est l’intérieur de la pièce.', m: '8,00 × 5,00 m intérieur — murs de 0,40 m', w: 'Sans tracé juste, les murs ne se rejoignent pas d’équerre et les étagères de 6,00 m ne rentrent pas.', cam: [0.95, 0.40, 18, 4.0, 0.3, 2.5] },
+  { t: 'Semelles et fondations', d: 'Creusez une tranchée sous chaque mur, coulez une semelle de béton plus large que le mur. Le sable ne tient pas un mur de 0,40 m de banco tout seul.', m: 'semelle 0,60 de large, 0,45 de profondeur', w: 'Sans semelle, la première pluie creuse le pied du mur et le banco se déchausse.', cam: [0.95, 0.32, 16, 4.0, 0.2, 2.5] },
+  { t: 'Sol en ciment, pente 1 %', d: 'Coulez la dalle et tirez la pente à la règle vers l’ouest, jusqu’à la grille d’évacuation, près de la porte du sas.', m: 'pente 1 % : 8 cm sur 8,00 m', w: 'C’est l’eau de lavage des bacs qui doit partir seule : sans pente, elle stagne dans l’allée.', cam: [0.95, 0.55, 15, 4.0, 0.2, 2.5] },
+  { t: 'Murs en banco de 0,40', d: 'Montez les murs par levées de 0,40 à 0,50 m, en laissant sécher entre deux. Terre + paille hachée, enduit de terre dedans, chaux blanche dehors.', m: 'épaisseur 0,40 m — hauteur 2,80 m', w: 'Le banco met des semaines à sécher : si on monte tout d’un coup, le mur s’affaisse.', cam: [0.95, 0.45, 17, 4.0, 1.2, 2.5] },
+  { t: 'Poteaux 0,15 et poutre de 8,00', d: 'Trois poteaux sur l’axe central, à 1,00, 4,00 et 7,00 m du mur ouest, chacun sur une semelle. Posez la poutre de 8,00 m dessus.', m: 'poteaux 0,15 × 0,15 — poutre 0,15 × 0,20 × 8,00', w: 'La poutre reprend le poids du toit au milieu : sans elle, la portée de 5,00 m fait fléchir les pannes.', fx: [1.2, 2.0, 4.4, 5.0, 1.4, 2.2] },
+  { t: 'Premier toit, puis double toit', d: 'Pannes tous les 0,50 m, couche de terre, puis un second toit en tôle claire à 0,50 au-dessus, débordant de 0,60. L’air circule entre les deux.', m: 'tôle à 0,50 au-dessus — débord 0,60', w: 'C’est le double toit qui fait baisser la température de 8 à 12 °C : la tôle chauffe, l’air emporte la chaleur.', cam: [1.10, 0.75, 18, 4.0, 2.6, 2.5] },
+  { t: 'Sas de 1,50 et porte', d: 'Construisez le sas sur toute la largeur ouest, 1,50 m de profondeur, avec la porte extérieure au milieu. Deux portes jamais ouvertes ensemble.', m: '1,50 × 5,00 m', w: 'Le sas arrête le sable et la chaleur avant qu’ils n’entrent : c’est lui qui protège la culture.', cam: [2.55, 0.35, 12, -0.6, 1.2, 2.5] },
+  { t: 'Fenêtres et ouvertures des ventilateurs', d: 'Posez 4 fenêtres fixes de 0,60 × 0,30 au nord, 2 à l’est, et percez les 4 passages de 40 cm pour les ventilateurs, en haut du mur est.', m: 'fenêtres 0,60 × 0,30 — ventilateurs 40 cm', w: 'Les fenêtres hautes laissent entrer la lumière sans ouvrir : le verre fixe bloque le sable.', cam: [0.35, 0.30, 12, 5.0, 2.3, 2.5] },
+  { t: 'Étagères 6,00 × 0,50', d: 'Quatre rangées : une contre le mur nord, une contre le mur sud, deux dos à dos au centre, séparées de 0,20 pour laisser passer les poteaux. 1,00 m libre à chaque bout.', m: '3 niveaux à 0,50 / 1,00 / 1,50 — 2 allées de 1,40', w: 'Les 1,00 m libres aux bouts servent à circuler et à passer les tuyaux ; les 0,20 m du centre laissent passer les poteaux.', fx: [0.8, 1.9, 4.3, 5.5, 1.0, 1.2] },
+  { t: 'Bacs et semis', d: 'Posez 8 bacs par niveau, 96 en tout, inclinés de 1,5 cm vers l’allée. Trempez les grains 12 à 24 h dans le sas, puis semez 16 bacs chaque jour.', m: 'bac 0,75 × 0,50 × 0,035 — pente 1,5 cm', w: 'La pente fait sortir l’eau par les fentes : sans elle, les racines baignent et pourrissent.', fx: [1.3, 1.75, 1.15, 3.6, 1.0, 1.2] },
+  { t: 'Eau par gravité', d: 'Réserve de 1 000 L au sol dehors, deux fûts de 200 L sur support maçonné, fond à 2,60 m. Pompe à main, vanne, filtre, tuyau de 32 mm, 12 robinets, tuyaux percés, gouttières, fosse de gravier.', m: 'fond des fûts à 2,60 m — tuyau 32 mm — 12 robinets', w: 'Aucune pompe pour arroser : la hauteur des fûts suffit. La pompe à main ne sert qu’à remplir les fûts.', fx: [2.0, 1.85, 4.3, 3.6, 2.3, 0.9] },
+  { t: 'Air, jute et brise-vent', d: 'Entrée d’air à 2,00 m dans le sas avec grille et moustiquaire, deux toiles de jute mouillées de 1,50 × 1,80 de chaque côté de la porte, 4 ventilateurs sur leur panneau, brise-vent en palmes à 5 m. Premier semis.', m: 'toiles 1,50 × 1,80 — brise-vent à 5 m', w: 'Le jute mouillé refroidit l’air de 5 à 7 °C : c’est le climatiseur du pauvre, et il ne consomme rien.', fx: [1.0, 2.1, 4.4, 6.5, 1.4, 1.5] }
+];
+const buildbar = document.getElementById('buildbar');
+function showStep(n) {
+  buildStep = Math.max(1, Math.min(12, n));
+  const s = STEPS[buildStep - 1];
+  document.getElementById('bStep').textContent = `Étape ${buildStep} / 12`;
+  document.getElementById('bTitle').textContent = s.t;
+  document.getElementById('bText').textContent = s.d;
+  document.getElementById('bMeas').textContent = '📐 ' + s.m;
+  document.getElementById('bWhy').textContent = 'Pourquoi : ' + s.w;
+  document.getElementById('bPrev').style.opacity = buildStep === 1 ? .4 : 1;
+  document.getElementById('bNext').textContent = buildStep === 12 ? 'Terminer ✓' : 'Suivant ▶';
+  applyVisibility();
+  if (s.fx) {
+    view.mode = 'fixed';
+    view.fixed = { p: new THREE.Vector3(s.fx[0], s.fx[1], s.fx[2]), t: new THREE.Vector3(s.fx[3], s.fx[4], s.fx[5]) };
+  } else {
+    const [az, el, dist, tx, ty, tz] = s.cam;
+    setOrbit(az, el, dist, tx, ty, tz);
+  }
+}
+function startBuild() {
+  buildMode = true; buildbar.classList.add('open');
+  document.getElementById('actions').style.display = 'none';
+  document.getElementById('sliders').style.display = 'none';
+  document.getElementById('joystick').style.display = 'none';
+  sheet.classList.remove('open');
+  setAct('build', true);
+  showStep(1);
+}
+function stopBuild() {
+  buildMode = false; buildbar.classList.remove('open');
+  document.getElementById('actions').style.display = '';
+  document.getElementById('sliders').style.display = '';
+  document.getElementById('joystick').style.display = '';
+  setAct('build', false);
+  applyVisibility();
+  setWalkPose(1.35, 3.85, 1.52, -0.03);
+}
+document.getElementById('bNext').onclick = () => {
+  if (buildStep === 12) { stopBuild(); toast('La pièce est finie : 96 bacs, 12 robinets, un cycle de 6 jours.'); return; }
+  showStep(buildStep + 1);
+};
+document.getElementById('bPrev').onclick = () => showStep(buildStep - 1);
+document.getElementById('bQuit').onclick = stopBuild;
+
+/* ---------- boutons ---------- */
+document.querySelectorAll('.act').forEach(b => {
+  b.onclick = () => {
+    const a = b.dataset.act;
+    if (a === 'cut') toggleCut();
+    if (a === 'water') startFollow();
+    if (a === 'storm') toggleStorm();
+    if (a === 'fail') toggleFail();
+    if (a === 'build') startBuild();
+  };
+});
+
+/* ---------- 5 et 10. curseurs ---------- */
+const slopeEl = document.getElementById('slope'), dayEl = document.getElementById('day');
+const lblSlope = document.getElementById('lblSlope'), lblDay = document.getElementById('lblDay');
+let slopeTimer = null;
+slopeEl.addEventListener('input', () => {
+  const v = parseFloat(slopeEl.value);
+  lblSlope.textContent = (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + ' cm';
+  applyTilt(v);
+  clearTimeout(slopeTimer);
+  slopeTimer = setTimeout(() => {
+    if (v < 0.4) toast('À plat, l’eau stagne dans le bac : les racines baignent et pourrissent. Remettez 1,5 cm.');
+    else if (v > 2.6) toast('Trop penché : l’eau emporte les grains et les racines sortent par les fentes.');
+    else if (v >= 1.2 && v <= 1.9) toast('1,5 cm : l’eau glisse doucement et sort par les fentes. C’est le bon réglage.');
+    else toast('Pente ' + v.toFixed(1).replace('.', ',') + ' cm : l’eau sort, mais le bac se vide mal.');
+  }, 550);
+});
+dayEl.addEventListener('input', () => {
+  const v = parseFloat(dayEl.value);
+  lblDay.textContent = v.toFixed(1).replace('.', ',');
+  updateGrowth(v);
+});
+document.getElementById('btnStart').onclick = () => {
+  document.getElementById('intro').classList.add('hide');
+  toast('Joystick à gauche pour marcher, glissez à droite pour regarder. Touchez une pièce pour sa fiche.', 7000);
+};
+document.getElementById('btnHelp').onclick = () => {
+  document.getElementById('intro').classList.remove('hide');
+};
+
+/* =====================================================================
+   23. Animation
+   ===================================================================== */
+const clock = new THREE.Clock();
+let fpsAcc = 0, fpsN = 0;
+const fpsEl = document.getElementById('fps');
+if (location.search.includes('debug')) { fpsEl.style.display = 'block'; fpsEl.style.right = 'auto'; fpsEl.style.left = '8px'; fpsEl.style.top = '58px'; fpsEl.style.fontSize = '10px'; fpsEl.style.maxWidth = '370px'; fpsEl.style.zIndex = 55; }
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+
+  if (view.mode !== 'follow') applyCamera(dt);
+  updateFollow(dt);
+  updateDrops(dt);
+  updateStorm(dt);
+
+  // ventilateurs
+  fans.forEach(f => {
+    const target = f.broken ? 0 : 14;
+    f.speed += (target - f.speed) * Math.min(1, dt * 3);
+    f.rotor.rotation.x += f.speed * dt;
+  });
+  // gouttes sur le jute
+  const mm = new THREE.Matrix4();
+  juteDropData.forEach((d, i) => {
+    d.u += dt * d.sp;
+    if (d.u > 1) d.u -= 1;
+    const y = d.y - d.u * 1.8;
+    mm.compose(new THREE.Vector3(d.x, y, d.z), new THREE.Quaternion(), new THREE.Vector3(1, 1.3, 1));
+    juteDrops.setMatrixAt(i, mm);
+  });
+  juteDrops.instanceMatrix.needsUpdate = true;
+
+  renderer.render(scene, camera);
+
+  fpsAcc += dt; fpsN++;
+  if (fpsAcc > 0.5) {
+    let open = 0, vis = 0;
+    tapState.forEach(v => { if (v) open++; });
+    drops.forEach(d => { if (tapState[d.p.tap]) vis++; });
+    fpsEl.textContent = Math.round(fpsN / fpsAcc) + ' fps · robinets ' + open + ' · gouttes ' + vis + ' · cam ' +
+      camera.position.x.toFixed(1) + ',' + camera.position.y.toFixed(1) + ',' + camera.position.z.toFixed(1);
+    fpsAcc = 0; fpsN = 0;
+  }
+}
+
+/* =====================================================================
+   24. Démarrage
+   ===================================================================== */
+for (let i = 0; i < BIN_COUNT; i++) setBinMatrix(i, 1.5);
+updateGrowth(3.0);
+applyTilt(1.5);
+applyVisibility();
+setWalkPose(1.35, 3.85, 1.52, -0.03);
+
+addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+});
+
+/* vues de vérification (URL) : ?orbit=az,el,dist,tx,ty,tz  ?walk=x,z,yaw,pitch  ?cut=1 ?storm=1 ?build=5 ?tap=1 ?day=5 ?slope=3 */
+{
+  const q = new URLSearchParams(location.search);
+  if (q.get('orbit')) {
+    const a = q.get('orbit').split(',').map(Number);
+    setOrbit(a[0], a[1], a[2], a[3], a[4], a[5], true);
+  }
+  if (q.get('cam')) {
+    const a = q.get('cam').split(',').map(Number);
+    view.mode = 'fixed';
+    view.fixed = { p: new THREE.Vector3(a[0], a[1], a[2]), t: new THREE.Vector3(a[3], a[4], a[5]) };
+  }
+  if (q.get('walk')) {
+    const a = q.get('walk').split(',').map(Number);
+    setWalkPose(a[0], a[1], a[2], a[3] || 0);
+  }
+  if (q.get('cut') === '1') toggleCut();
+  if (q.get('storm') === '1') toggleStorm();
+  if (q.get('build')) { startBuild(); showStep(parseInt(q.get('build'))); }
+  if (q.get('tap')) toggleTap(parseInt(q.get('tap')));
+  if (q.get('sheet')) openSheet(q.get('sheet'));
+  if (q.get('day')) { dayEl.value = q.get('day'); dayEl.dispatchEvent(new Event('input')); }
+  if (q.get('slope')) { slopeEl.value = q.get('slope'); slopeEl.dispatchEvent(new Event('input')); }
+  if (q.get('follow') === '1') startFollow();
+}
+
+document.getElementById('loading').style.display = 'none';
+if (location.search.includes('skip')) document.getElementById('intro').classList.add('hide');
+animate();
+</script>
+</body>
+</html>
