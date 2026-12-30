@@ -80,6 +80,8 @@
   #buildbar p{margin:0;font-size:13px;line-height:1.45;color:#e3d8c6}
   #buildbar .meas{margin-top:6px;font-size:12.5px;color:var(--gold);font-weight:600}
   #buildbar .why{margin-top:5px;font-size:12.5px;color:var(--muted);font-style:italic}
+  #buildbar .note{display:none;margin-top:7px;padding:7px 9px;border-radius:9px;background:#3a2a12;border:1px solid #7a5a20;font-size:11.5px;line-height:1.4;color:#f0dcae}
+  #intro .warn{margin:14px 0 4px;padding:10px 12px;border-radius:10px;background:#3a2a12;border:1px solid #7a5a20;font-size:12.5px;line-height:1.45;color:#f0dcae}
   #buildbar .nav{display:flex;gap:8px;margin-top:10px}
   #buildbar .nav button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#2c2519;
     color:var(--ink);font-size:13.5px;font-weight:600}
@@ -165,6 +167,7 @@
   <p id="bText"></p>
   <div class="meas" id="bMeas"></div>
   <div class="why" id="bWhy"></div>
+  <div class="note" id="bNote"></div>
   <div class="nav">
     <button id="bPrev">◀ Précédent</button>
     <button id="bNext" class="pri">Suivant ▶</button>
@@ -183,6 +186,7 @@
       <li><b>Touchez un robinet</b> : l'eau coule dans ce niveau-là seulement.</li>
       <li><b>Les 5 boutons</b> en bas : coupe, suivre l'eau, tempête de sable, panne, et construire pas à pas.</li>
     </ul>
+    <div class="warn"><b>Avant de construire.</b> Environ 400 kg d'eau à 2,60 m et un toit en tôle en prise au vent : faites dimensionner et vérifier les fondations, l'ancrage du toit et le support surélevé des fûts par un professionnel du bâtiment sur place, avant les travaux et avant de remplir les fûts. Les dimensions d'ouvrage de cette visite (semelles, poutre, support des fûts) sont indicatives et à valider. Le rafraîchissement par le double toit et le jute dépend de la météo et de la ventilation.</div>
     <button id="btnStart">Entrer dans la pièce</button>
     <div class="foot">96 bacs · cycle de 6 jours · 12 robinets · aucune pompe pour arroser</div>
   </div>
@@ -613,11 +617,13 @@ const gPlant = grp('culture', 10);
   gSite.add(ground);
 }
 // piquets et cordeau du tracé (étape 1)
+const TRACE = [];
 {
   const stakes = [[-0.40, -0.40], [8.40, -0.40], [8.40, 5.40], [-0.40, 5.40]];
   for (const [x, z] of stakes) {
     const s = cyl(gSite, mat.wood, 0.025, 0.75, x, 0.32, z);
     s.userData.part = 'tracé';
+    TRACE.push(s);
   }
   const pts = [];
   for (let i = 0; i < 4; i++) {
@@ -628,6 +634,8 @@ const gPlant = grp('culture', 10);
   const line = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffcc55 }));
   line.userData.part = 'tracé';
   gSite.add(line);
+  TRACE.push(line);
+  TRACE.forEach(o => { o.visible = false; });
 }
 // semelles
 slab(gFound, mat.concreteRaw, -0.60, 8.60, -0.55, -0.10, -0.60, 0.20);
@@ -1850,13 +1858,13 @@ const PARTS = {
   'mur nord': { fr: 'Mur nord en banco', ar: 'الجدار الشمالي من الطين', dim: '8,40 × 0,40 × 2,80 m', role: 'Porte 4 fenêtres hautes de 0,60 × 0,30 et ferme le côté du vent dominant.', panne: 'Fissure en haut si la chaux extérieure est refaite avant que la terre soit sèche : l’eau entre, le banco gonfle.' },
   'mur sud': { fr: 'Mur sud en banco', ar: 'الجدار الجنوبي من الطين', dim: '8,40 × 0,40 × 2,80 m', role: 'Le plus exposé au soleil : il emmagasine la chaleur du jour et la rend la nuit.', panne: 'Éclatement de l’enduit côté soleil, puis farinage : à gratter et rejointoyer chaque année.' },
   'mur est': { fr: 'Mur est (sortie d’air)', ar: 'الجدار الشرقي (مخرج الهواء)', dim: '5,00 × 0,40 × 2,80 m', role: 'Percé de 4 ventilateurs et de 2 fenêtres hautes : l’air chaud et humide sort par là.', panne: 'Poussière collée sur les pales : le débit tombe de moitié en un mois sans nettoyage.' },
-  'mur ouest': { fr: 'Mur ouest (porte + toiles)', ar: 'الجدار الغربي (الباب والخيش)', dim: '5,00 × 0,40 × 2,80 m', role: 'Sépare le sas de la pièce : porte de 1,00 au milieu et une toile de jute mouillée de 1,50 × 1,80 de chaque côté.', panne: 'Toile qui sèche : l’air entre sec et chaud, la température monte de 4 à 5 °C.' },
+  'mur ouest': { fr: 'Mur ouest (porte + toiles)', ar: 'الجدار الغربي (الباب والخيش)', dim: '5,00 × 0,40 × 2,80 m', role: 'Sépare le sas de la pièce : porte de 1,00 au milieu et une toile de jute mouillée de 1,50 × 1,80 de chaque côté.', panne: 'Toile qui sèche : l’air entre sec et chaud et la pièce chauffe plus vite.' },
   'sas': { fr: 'Sas d’entrée', ar: 'الدهليز (ساس)', dim: '1,50 × 5,00 m', role: 'Deux portes jamais ouvertes ensemble : il arrête le sable et la chaleur avant la pièce.', panne: 'Sable accumulé au sol : il faut le vider chaque semaine, sinon il rentre à chaque passage.' },
   'sol': { fr: 'Sol en ciment', ar: 'الأرضية الإسمنتية', dim: '8,00 × 5,00 m, pente 1 %', role: 'Pente de 1 % vers l’évacuation à l’ouest : l’eau de lavage part toute seule.', panne: 'Flache qui se creuse devant les étagères : l’eau stagne et le ciment s’effrite.' },
   'toit': { fr: 'Premier toit (terre sur poutres)', ar: 'السقف الأول (طين على عوارض)', dim: '8,80 × 5,80 m, 0,10 d’épaisseur', role: 'Ferme la pièce et porte les piliers du second toit.', panne: 'Infiltration autour des piliers : la terre se ramollit et le plafond se tache.' },
-  'double toit': { fr: 'Second toit en tôle claire', ar: 'السقف الثاني من الصفيح الفاتح', dim: 'à 0,50 au-dessus, débord de 0,60', role: 'Le soleil frappe la tôle, l’air circule entre les deux toits et emporte la chaleur : 8 à 12 °C de moins dessous.', panne: 'Tôle qui touche le premier toit après un coup de vent : la ventilation s’arrête et la pièce chauffe.' },
-  'poteau': { fr: 'Poteau 0,15 × 0,15', ar: 'عمود خشبي 0,15 × 0,15', dim: '3 poteaux, à 1,00 / 4,00 / 7,00 m du mur ouest', role: 'Porte la poutre de 8,00 m qui tient le toit, au milieu de la pièce.', panne: 'Pied pourri par l’eau de lavage : à poser sur une semelle et à badigeonner d’huile.' },
-  'poutre': { fr: 'Poutre de 8,00 m', ar: 'العارضة الخشبية 8,00 م', dim: '0,15 × 0,20 × 8,00 m', role: 'Reprend les pannes du toit et les repose sur les trois poteaux.', panne: 'Flèche au milieu : si elle dépasse 2 cm, le toit se fissure au-dessus.' },
+  'double toit': { fr: 'Second toit en tôle claire', ar: 'السقف الثاني من الصفيح الفاتح', dim: 'à 0,50 au-dessus, débord de 0,60', role: 'Le soleil frappe la tôle, l’air circule entre les deux toits et emporte une partie de la chaleur : il fait plus frais dessous, l’écart réel dépend du vent, de l’heure et de la saison.', panne: 'Tôle qui touche le premier toit après un coup de vent : la ventilation s’arrête et la pièce chauffe.' },
+  'poteau': { fr: 'Poteau 0,15 × 0,15', ar: 'عمود خشبي 0,15 × 0,15', dim: '3 poteaux, à 1,00 / 4,00 / 7,00 m du mur ouest (section indicative, à valider)', role: 'Porte la poutre de 8,00 m qui tient le toit, au milieu de la pièce.', panne: 'Pied pourri par l’eau de lavage : à poser sur une semelle et à badigeonner d’huile.' },
+  'poutre': { fr: 'Poutre de 8,00 m', ar: 'العارضة الخشبية 8,00 م', dim: '0,15 × 0,20 × 8,00 m (indicatif, à valider)', role: 'Reprend les pannes du toit et les repose sur les trois poteaux.', panne: 'Flèche au milieu : si elle dépasse 2 cm, le toit se fissure au-dessus.' },
   'fenêtre': { fr: 'Fenêtre vitrée fixe', ar: 'نافذة زجاجية ثابتة', dim: '0,60 × 0,30 m — 4 au nord, 2 à l’est', role: 'Lumière du jour sans ouvrir : le verre fixe empêche le sable d’entrer.', panne: 'Verre fêlé par le sable : à changer, sinon le vent rentre la poussière.' },
   'porte': { fr: 'Porte', ar: 'الباب', dim: '1,00 × 2,10 m', role: 'Deux portes en série (extérieure puis intérieure) pour casser le vent et le sable.', panne: 'Bas de porte qui frotte après la pluie : le bois a gonflé, à raboter.' },
   'étagère': { fr: 'Étagère', ar: 'الرفّ', dim: '6,00 × 0,50 m, 3 niveaux à 0,50 / 1,00 / 1,50 m', role: '4 rangées, 1,00 m libre à chaque bout, 2 allées de 1,40 m. Les plateaux sont inclinés vers l’allée.', panne: 'Montant qui rouille au pied : il faut le poser sur un patin ou le peindre.' },
@@ -1865,7 +1873,7 @@ const PARTS = {
   'graines': { fr: 'Graines gonflées', ar: 'الحبوب المنقوعة', dim: 'trempage 12 à 24 h dans le sas', role: 'Le trempage réveille la graine : elle germe en 24 h au lieu de 4 jours.', panne: 'Graines qui fermentent : eau trop chaude ou trempage de plus de 24 h.' },
   'racines': { fr: 'Tapis de racines', ar: 'فراش الجذور', dim: '2 à 4 cm d’épaisseur', role: 'Les racines blanches tiennent le gâteau de graines et gardent l’humidité.', panne: 'Racines brunes : eau stagnante, la pente du bac est trop faible.' },
   'réserve': { fr: 'Réserve de 1 000 L', ar: 'خزان الماء 1000 لتر', dim: '1,20 × 1,00 × 0,95 m', role: 'Au sol, dehors, à l’ombre et couverte : l’eau reste fraîche et sans algues.', panne: 'Couvercle ouvert : moustiques et algues vertes en trois jours.' },
-  'fûts': { fr: 'Deux fûts de 200 L', ar: 'برميلان 200 لتر', dim: 'fond à 2,60 m du sol', role: 'Plus hauts que tous les bacs : la pression suffit, aucune pompe pour arroser.', panne: 'Joint de la liaison qui fuit : on perd la pression et le haut des rangées n’est plus arrosé.' },
+  'fûts': { fr: 'Deux fûts de 200 L', ar: 'برميلان 200 لتر', dim: 'fond à 2,60 m du sol ; support maçonné indicatif, à valider', role: 'Plus hauts que tous les bacs : la pression suffit, aucune pompe pour arroser.', panne: 'Joint de la liaison qui fuit : on perd la pression et le haut des rangées n’est plus arrosé.' },
   'pompe': { fr: 'Pompe à main', ar: 'المضخة اليدوية', dim: 'course 0,35 m', role: 'Remonte l’eau de la réserve vers les fûts : 15 minutes pour remplir les 400 L.', panne: 'Clapet sec : amorcer avec un demi-litre d’eau avant de pomper.' },
   'vanne': { fr: 'Vanne générale', ar: 'الصمام العام', dim: '32 mm, quart de tour', role: 'Coupe toute l’eau de la pièce en un geste, avant le filtre.', panne: 'Qui fuit au presse-étoupe : resserrer d’un huitième de tour, pas plus.' },
   'filtre': { fr: 'Filtre à tamis', ar: 'المرشّح', dim: '32 mm, tamis 120 µm', role: 'Arrête le sable et les algues avant les 12 robinets : sinon les trous de 1 mm se bouchent.', panne: 'Tamisé colmaté : débit divisé par trois, nettoyer toutes les deux semaines.' },
@@ -1874,8 +1882,8 @@ const PARTS = {
   'robinet': { fr: 'Robinet de niveau', ar: 'صنبور المستوى', dim: '12 robinets : 1 par niveau et par rangée', role: 'Ouvre l’eau d’un seul niveau à la fois : on arrose rangée par rangée, sans noyer.', panne: 'Joint qui goutte en position fermée : changer le joint, un robinet qui fuit vide les fûts en une nuit.' },
   'gouttière': { fr: 'Gouttière de 75 mm', ar: 'مزراب 75 مم', dim: '75 mm sous la fente, 6,20 m', role: 'Reçoit l’eau qui sort des bacs et la mène vers la descente.', panne: 'Feuilles et racines qui la bouchent : l’eau déborde sur le sol et l’allée devient glissante.' },
   'descente': { fr: 'Descente et collecteur de 75 mm', ar: 'أنبوب نزول 75 مم', dim: '75 mm, pente 1 %', role: 'Descend l’eau des gouttières puis la sort de la pièce vers la fosse.', panne: 'Joint sorti : l’eau coule sur le sol au lieu de partir dehors.' },
-  'fosse': { fr: 'Fosse de gravier', ar: 'حفرة الحصى', dim: '1,30 × 1,30 × 0,30 m', role: 'Dehors près de l’arbre : le gravier filtre l’eau et la rend au sol sans flaque.', panne: 'Colmatée par la vase : gratter les 5 premiers centimètres une fois par an.' },
-  'toile de jute': { fr: 'Toile de jute mouillée', ar: 'قماش الخيش المبلل', dim: '1,50 × 1,80 m (2 toiles)', role: 'L’air traverse le jute humide : il entre plus frais et plus humide, la température baisse de 5 à 7 °C.', panne: 'Toile sèche ou entartrée : elle ne refroidit plus, il faut la laver et vérifier le goutte-à-goutte.' },
+  'fosse': { fr: 'Fosse de gravier', ar: 'حفرة الحصى', dim: '1,30 × 1,30 × 0,30 m (indicatif, à valider)', role: 'Dehors près de l’arbre : le gravier filtre l’eau et la rend au sol sans flaque.', panne: 'Colmatée par la vase : gratter les 5 premiers centimètres une fois par an.' },
+  'toile de jute': { fr: 'Toile de jute mouillée', ar: 'قماش الخيش المبلل', dim: '1,50 × 1,80 m (2 toiles)', role: 'L’air traverse le jute humide : il entre plus frais et plus humide. Le rafraîchissement réel dépend du vent, de la sécheresse de l’air et de l’état de la toile.', panne: 'Toile sèche ou entartrée : elle ne refroidit plus, il faut la laver et vérifier le goutte-à-goutte.' },
   'alimentation jute': { fr: 'Alimentation des toiles', ar: 'تغذية الخيش بالماء', dim: 'tuyau 10 mm, goutte à goutte', role: 'Une petite dérivation des fûts garde les toiles humides en continu.', panne: 'Trou bouché : la toile sèche en une heure de vent.' },
   'trop-plein': { fr: 'Trop-plein de 40 mm', ar: 'مفيض 40 مم', dim: '40 mm vers l’extérieur', role: 'Évacue l’eau en trop des toiles vers l’extérieur, jamais dans la pièce.', panne: 'Bouché : l’eau déborde dans le sas.' },
   'entrée d\'air': { fr: 'Entrée d’air', ar: 'مدخل الهواء', dim: '0,60 × 0,50 m, à 2,00 m de haut', role: 'Grille à lames + moustiquaire inox, à l’abri du vent dominant : le sable tombe dans le sas.', panne: 'Moustiquaire percée : le sable rentre directement dans la pièce.' },
@@ -1885,7 +1893,7 @@ const PARTS = {
   'panneau solaire': { fr: 'Panneau solaire du ventilateur', ar: 'لوح شمسي للمروحة', dim: '0,55 × 0,42 m, un par ventilateur', role: 'Branché directement sur son ventilateur, sans batterie : il tourne quand il y a du soleil.', panne: 'Poussière sur le verre : la production tombe de 30 %, un coup de chiffon par semaine.' },
   'brise-vent': { fr: 'Brise-vent en palmes', ar: 'حاجز الريح من السعف', dim: '2,00 m de haut, à 5 m de la pièce', role: 'Casse le vent de sable avant qu’il n’atteigne les murs et les panneaux.', panne: 'Palmes arrachées : à refixer après chaque grand vent.' },
   'arbre': { fr: 'Arbre près de la fosse', ar: 'شجرة قرب الحفرة', dim: '2,5 m', role: 'Ombrage la fosse et boit l’eau filtrée : il marque le point de rejet.', panne: 'Racines dans le tuyau de 75 mm : poser un regard ou dévier la sortie.' },
-  'ombrière': { fr: 'Ombrière de la réserve', ar: 'مظلة الخزان', dim: '2,50 × 2,30 m', role: 'Garde l’eau de la cuve à l’ombre : 10 °C de moins, moins d’algues.', panne: 'Palmes manquantes : l’eau chauffe et verdit.' },
+  'ombrière': { fr: 'Ombrière de la réserve', ar: 'مظلة الخزان', dim: '2,50 × 2,30 m', role: 'Garde l’eau de la cuve à l’ombre : l’eau reste plus fraîche et verdit moins.', panne: 'Palmes manquantes : l’eau chauffe et verdit.' },
   'terrain': { fr: 'Terrain sableux', ar: 'أرض رملية', dim: '—', role: 'Sol de sable : il faut drainer autour des murs, sinon l’eau de pluie les ronge par la base.', panne: 'Flaque au pied des murs après la pluie : monter un trottoir de 10 cm.' },
   'tracé': { fr: 'Tracé du chantier', ar: 'تخطيط الورشة', dim: '8,00 × 5,00 m intérieur', role: 'Piquets et cordeau : tout part de ce rectangle.', panne: 'Diagonales inégales : les murs ne sont pas d’équerre et les étagères ne rentrent pas.' },
   'évacuation': { fr: 'Évacuation du sol', ar: 'مصرف الأرضية', dim: 'grille 0,25 × 1,90 m', role: 'Point bas du sol, à l’ouest : l’eau de lavage y part et sort par un tuyau de 32 mm.', panne: 'Grille pleine de déchets végétaux : l’eau monte et stagne dans l’allée.' }
@@ -1959,6 +1967,8 @@ function applyVisibility() {
     g.visible = (g.userData.minStep || 1) <= step;
   }
   if (cutaway) { gRoof1.visible = false; gRoof2.visible = false; gWS.visible = false; }
+  const trOn = buildMode && buildStep <= 2;
+  TRACE.forEach(o => { o.visible = trOn; });
 }
 applyVisibility();
 
@@ -2133,17 +2143,17 @@ function openSheetRaw(title, ar, html) {
 /* ---------- 8. construire en 12 étapes ---------- */
 const STEPS = [
   { t: 'Implanter et tracer', d: 'Piquez quatre piquets aux angles, tendez le cordeau, vérifiez les diagonales. Le rectangle tracé est l’intérieur de la pièce.', m: '8,00 × 5,00 m intérieur — murs de 0,40 m', w: 'Sans tracé juste, les murs ne se rejoignent pas d’équerre et les étagères de 6,00 m ne rentrent pas.', cam: [0.95, 0.40, 18, 4.0, 0.3, 2.5] },
-  { t: 'Semelles et fondations', d: 'Creusez une tranchée sous chaque mur, coulez une semelle de béton plus large que le mur. Le sable ne tient pas un mur de 0,40 m de banco tout seul.', m: 'semelle 0,60 de large, 0,45 de profondeur', w: 'Sans semelle, la première pluie creuse le pied du mur et le banco se déchausse.', cam: [0.95, 0.32, 16, 4.0, 0.2, 2.5] },
+  { t: 'Semelles et fondations', d: 'Creusez une tranchée sous chaque mur, coulez une semelle de béton plus large que le mur. Le sable ne tient pas un mur de 0,40 m de banco tout seul.', m: 'semelle 0,60 de large, 0,45 de profondeur', qi: 1, w: 'Sans semelle, la première pluie creuse le pied du mur et le banco se déchausse.', cam: [0.95, 0.32, 16, 4.0, 0.2, 2.5] },
   { t: 'Sol en ciment, pente 1 %', d: 'Coulez la dalle et tirez la pente à la règle vers l’ouest, jusqu’à la grille d’évacuation, près de la porte du sas.', m: 'pente 1 % : 8 cm sur 8,00 m', w: 'C’est l’eau de lavage des bacs qui doit partir seule : sans pente, elle stagne dans l’allée.', cam: [0.95, 0.55, 15, 4.0, 0.2, 2.5] },
   { t: 'Murs en banco de 0,40', d: 'Montez les murs par levées de 0,40 à 0,50 m, en laissant sécher entre deux. Terre + paille hachée, enduit de terre dedans, chaux blanche dehors.', m: 'épaisseur 0,40 m — hauteur 2,80 m', w: 'Le banco met des semaines à sécher : si on monte tout d’un coup, le mur s’affaisse.', cam: [0.95, 0.45, 17, 4.0, 1.2, 2.5] },
-  { t: 'Poteaux 0,15 et poutre de 8,00', d: 'Trois poteaux sur l’axe central, à 1,00, 4,00 et 7,00 m du mur ouest, chacun sur une semelle. Posez la poutre de 8,00 m dessus.', m: 'poteaux 0,15 × 0,15 — poutre 0,15 × 0,20 × 8,00', w: 'La poutre reprend le poids du toit au milieu : sans elle, la portée de 5,00 m fait fléchir les pannes.', fx: [1.2, 2.0, 4.4, 5.0, 1.4, 2.2] },
-  { t: 'Premier toit, puis double toit', d: 'Pannes tous les 0,50 m, couche de terre, puis un second toit en tôle claire à 0,50 au-dessus, débordant de 0,60. L’air circule entre les deux.', m: 'tôle à 0,50 au-dessus — débord 0,60', w: 'C’est le double toit qui fait baisser la température de 8 à 12 °C : la tôle chauffe, l’air emporte la chaleur.', cam: [1.10, 0.75, 18, 4.0, 2.6, 2.5] },
+  { t: 'Poteaux 0,15 et poutre de 8,00', d: 'Trois poteaux sur l’axe central, à 1,00, 4,00 et 7,00 m du mur ouest, chacun sur une semelle. Posez la poutre de 8,00 m dessus.', m: 'poteaux 0,15 × 0,15 — poutre 0,15 × 0,20 × 8,00', qi: 1, w: 'La poutre reprend le poids du toit au milieu : sans elle, la portée de 5,00 m fait fléchir les pannes.', fx: [1.2, 2.0, 4.4, 5.0, 1.4, 2.2] },
+  { t: 'Premier toit, puis double toit', d: 'Pannes tous les 0,50 m, couche de terre, puis un second toit en tôle claire à 0,50 au-dessus, débordant de 0,60. L’air circule entre les deux.', m: 'tôle à 0,50 au-dessus — débord 0,60', w: 'Le double toit est ce qui change le plus : la tôle chauffe, l’air qui circule entre les deux toits emporte une partie de la chaleur. L’écart réel dépend du vent, de l’heure et de la saison.', cam: [1.10, 0.75, 18, 4.0, 2.6, 2.5] },
   { t: 'Sas de 1,50 et porte', d: 'Construisez le sas sur toute la largeur ouest, 1,50 m de profondeur, avec la porte extérieure au milieu. Deux portes jamais ouvertes ensemble.', m: '1,50 × 5,00 m', w: 'Le sas arrête le sable et la chaleur avant qu’ils n’entrent : c’est lui qui protège la culture.', cam: [2.55, 0.35, 12, -0.6, 1.2, 2.5] },
   { t: 'Fenêtres et ouvertures des ventilateurs', d: 'Posez 4 fenêtres fixes de 0,60 × 0,30 au nord, 2 à l’est, et percez les 4 passages de 40 cm pour les ventilateurs, en haut du mur est.', m: 'fenêtres 0,60 × 0,30 — ventilateurs 40 cm', w: 'Les fenêtres hautes laissent entrer la lumière sans ouvrir : le verre fixe bloque le sable.', cam: [0.35, 0.30, 12, 5.0, 2.3, 2.5] },
   { t: 'Étagères 6,00 × 0,50', d: 'Quatre rangées : une contre le mur nord, une contre le mur sud, deux dos à dos au centre, séparées de 0,20 pour laisser passer les poteaux. 1,00 m libre à chaque bout.', m: '3 niveaux à 0,50 / 1,00 / 1,50 — 2 allées de 1,40', w: 'Les 1,00 m libres aux bouts servent à circuler et à passer les tuyaux ; les 0,20 m du centre laissent passer les poteaux.', fx: [0.8, 1.9, 4.3, 5.5, 1.0, 1.2] },
   { t: 'Bacs et semis', d: 'Posez 8 bacs par niveau, 96 en tout, inclinés de 1,5 cm vers l’allée. Trempez les grains 12 à 24 h dans le sas, puis semez 16 bacs chaque jour.', m: 'bac 0,75 × 0,50 × 0,035 — pente 1,5 cm', w: 'La pente fait sortir l’eau par les fentes : sans elle, les racines baignent et pourrissent.', fx: [1.3, 1.75, 1.15, 3.6, 1.0, 1.2] },
-  { t: 'Eau par gravité', d: 'Réserve de 1 000 L au sol dehors, deux fûts de 200 L sur support maçonné, fond à 2,60 m. Pompe à main, vanne, filtre, tuyau de 32 mm, 12 robinets, tuyaux percés, gouttières, fosse de gravier.', m: 'fond des fûts à 2,60 m — tuyau 32 mm — 12 robinets', w: 'Aucune pompe pour arroser : la hauteur des fûts suffit. La pompe à main ne sert qu’à remplir les fûts.', fx: [2.0, 1.85, 4.3, 3.6, 2.3, 0.9] },
-  { t: 'Air, jute et brise-vent', d: 'Entrée d’air à 2,00 m dans le sas avec grille et moustiquaire, deux toiles de jute mouillées de 1,50 × 1,80 de chaque côté de la porte, 4 ventilateurs sur leur panneau, brise-vent en palmes à 5 m. Premier semis.', m: 'toiles 1,50 × 1,80 — brise-vent à 5 m', w: 'Le jute mouillé refroidit l’air de 5 à 7 °C : c’est le climatiseur du pauvre, et il ne consomme rien.', fx: [1.0, 2.1, 4.4, 6.5, 1.4, 1.5] }
+  { t: 'Eau par gravité', d: 'Réserve de 1 000 L au sol dehors, deux fûts de 200 L sur support maçonné, fond à 2,60 m. Pompe à main, vanne, filtre, tuyau de 32 mm, 12 robinets, tuyaux percés, gouttières, fosse de gravier.', m: 'fond des fûts à 2,60 m — tuyau 32 mm — 12 robinets', q: 1, w: 'Aucune pompe pour arroser : la hauteur des fûts suffit. La pompe à main ne sert qu’à remplir les fûts.', fx: [2.0, 1.85, 4.3, 3.6, 2.3, 0.9] },
+  { t: 'Air, jute et brise-vent', d: 'Entrée d’air à 2,00 m dans le sas avec grille et moustiquaire, deux toiles de jute mouillées de 1,50 × 1,80 de chaque côté de la porte, 4 ventilateurs sur leur panneau, brise-vent en palmes à 5 m. Premier semis.', m: 'toiles 1,50 × 1,80 — brise-vent à 5 m', w: 'Le jute mouillé rafraîchit l’air en séchant : plus l’air est sec et plus il y a de vent, plus l’effet est fort. Il ne consomme rien, mais rien n’est garanti par temps humide ou sans ventilation.', fx: [1.0, 2.1, 4.4, 6.5, 1.4, 1.5] }
 ];
 const buildbar = document.getElementById('buildbar');
 function showStep(n) {
@@ -2152,8 +2162,13 @@ function showStep(n) {
   document.getElementById('bStep').textContent = `Étape ${buildStep} / 12`;
   document.getElementById('bTitle').textContent = s.t;
   document.getElementById('bText').textContent = s.d;
-  document.getElementById('bMeas').textContent = '📐 ' + s.m;
+  document.getElementById('bMeas').textContent = '📐 ' + s.m + (s.qi ? '  ·  indicatif, à valider' : '');
   document.getElementById('bWhy').textContent = 'Pourquoi : ' + s.w;
+  const bNote = document.getElementById('bNote');
+  if (s.q || s.qi) {
+    bNote.style.display = 'block';
+    bNote.textContent = '⚠ Dimensions d’ouvrage indicatives, à valider : environ 400 kg d’eau à 2,60 m et un toit en tôle en prise au vent. Fondations, ancrage du toit et support surélevé des fûts sont à faire dimensionner et vérifier par un professionnel local avant les travaux et avant de remplir les fûts.';
+  } else { bNote.style.display = 'none'; }
   document.getElementById('bPrev').style.opacity = buildStep === 1 ? .4 : 1;
   document.getElementById('bNext').textContent = buildStep === 12 ? 'Terminer ✓' : 'Suivant ▶';
   applyVisibility();
